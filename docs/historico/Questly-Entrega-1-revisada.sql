@@ -329,11 +329,9 @@ SELECT mensaje, fecha_hora, repeticion FROM recordatorio WHERE repeticion = 'dia
 -- Habilidades del usuario 1 con nivel mayor que 3, descendente.
 SELECT nombre_habilidad, nivel_habilidad FROM habilidad WHERE usuario_id = 1 AND nivel_habilidad > 3 ORDER BY nivel_habilidad DESC;
 
--- Recompensas ganadas por cada usuario (incluye usuarios sin ninguna).
-SELECT u.nombre, r.nombre AS recompensa, ur.fecha_obtencion
-FROM usuario_persona u
-LEFT JOIN usuario_recompensa ur ON ur.usuario_id = u.id_usuario
-LEFT JOIN recompensa r ON r.id_recompensa = ur.recompensa_id;
+-- Mostrar los usuarios registrados.
+SELECT nombre, correo
+FROM usuario_persona;
 
 ----------------------------------------------------------------------------------
 -- ELIMINACIONES

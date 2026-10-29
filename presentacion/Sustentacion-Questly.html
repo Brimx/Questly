@@ -2006,11 +2006,11 @@ puntos_experiencia integer
        e.total_completado,
        e.porcentaje_cumplido,
        e.racha_actual
-<span class="k">FROM</span> estadistica_habito <span class="k">AS</span> e
-<span class="k">JOIN</span> habito_tarea <span class="k">AS</span> h
-  <span class="k">ON</span> h.id_habito = e.id_habito
-<span class="k">JOIN</span> usuario_persona <span class="k">AS</span> u
-  <span class="k">ON</span> u.id_usuario = e.usuario_id
+<span class="k">FROM</span> estadistica_habito <span class="k">AS</span> e,
+     habito_tarea <span class="k">AS</span> h,
+     usuario_persona <span class="k">AS</span> u
+<span class="k">WHERE</span> h.id_habito = e.id_habito
+  <span class="k">AND</span> u.id_usuario = e.usuario_id
 <span class="k">ORDER BY</span> e.porcentaje_cumplido
   <span class="k">DESC NULLS LAST</span>;</pre>
             <div class="code-side">
@@ -2045,11 +2045,11 @@ puntos_experiencia integer
             <pre class="code"><span class="k">SELECT</span> u.nombre,
        h.nombre,
        h.frecuencia
-<span class="k">FROM</span> usuario_persona <span class="k">AS</span> u
-<span class="k">JOIN</span> habito_tarea <span class="k">AS</span> h
-  <span class="k">ON</span> h.usuario_id = u.id_usuario
-<span class="k">WHERE</span> h.fecha_final <span class="k">IS NULL</span>
-   <span class="k">OR</span> h.fecha_final &gt;= <span class="k">CURRENT_DATE</span>
+<span class="k">FROM</span> usuario_persona <span class="k">AS</span> u,
+     habito_tarea <span class="k">AS</span> h
+<span class="k">WHERE</span> h.usuario_id = u.id_usuario
+  <span class="k">AND</span> (h.fecha_final <span class="k">IS NULL</span>
+   <span class="k">OR</span> h.fecha_final &gt;= <span class="k">CURRENT_DATE</span>)
 <span class="k">ORDER BY</span> u.nombre, h.nombre;</pre>
             <div class="code-side">
                 <h3>Qué resuelve</h3>
@@ -2057,7 +2057,7 @@ puntos_experiencia integer
                 <ul>
                     <li>Un hábito abierto tiene <span class="mono">fecha_final IS NULL</span>.</li>
                     <li>Un hábito cerrado solo aparece hasta su fecha límite.</li>
-                    <li>El JOIN garantiza que todo hábito tiene un dueño.</li>
+                    <li>La reunión en el WHERE garantiza que todo hábito tiene un dueño.</li>
                 </ul>
             </div>
         </div>
