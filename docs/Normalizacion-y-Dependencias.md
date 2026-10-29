@@ -4,7 +4,7 @@ Auditoría del esquema implementado en `migraciones/001_esquema_questly.sql`. Se
 
 ## Primera forma normal (1FN)
 
-Las columnas almacenan valores atómicos y no hay grupos repetidos ni listas dentro de una celda. Los hábitos, recordatorios, registros de ánimo y cumplimientos se representan en filas separadas. La asociación N:M entre usuarios y recompensas se descompone en `usuario_recompensa`.
+Las columnas almacenan valores atómicos y no hay grupos repetidos ni listas dentro de una celda. Los hábitos, recordatorios, registros de ánimo y cumplimientos se representan en filas separadas. La asociación N:M entre usuarios y recompensas se descompone en `usuario_recompensa`. Los atributos que el EER marca como compuesto (`fecha_nacimiento`) o multivaluado (`frecuencia`) se guardan como un solo valor atómico por columna.
 
 ## Segunda forma normal (2FN)
 
@@ -18,7 +18,7 @@ Los atributos no clave dependen de una clave candidata, de toda la clave y de na
 - Los atributos de `recompensa` no se copian a `usuario_recompensa`; la tabla asociativa conserva las dos FK y la fecha de obtención.
 - Metas, recordatorios y cumplimientos se separan de `habito_tarea` porque son hechos con existencia y cardinalidad propias.
 - Las claves alternativas se protegen con `UNIQUE`: `correo`, `recompensa.nombre`, `(habilidad.nombre_habilidad, habilidad.usuario_id)` y `(cumplimiento.habito_id, cumplimiento.fecha_cumplimiento)`.
-- `estadistica_habito` calcula totales, porcentaje y racha desde hábitos y cumplimientos. No se duplican valores derivados que puedan quedar desactualizados.
+- `estadistica_habito` calcula totales, porcentaje y racha desde hábitos y cumplimientos. No se duplican valores derivados que puedan quedar desactualizados. `puntos_experiencia`, `nivel`, `nivel_habilidad` y `puntos_necesarios` figuran como derivados en el EER, pero se almacenan como columnas independientes porque no se definió una regla de negocio que los calcule (ver "Decisiones y límites").
 
 ## Dependencias funcionales principales
 

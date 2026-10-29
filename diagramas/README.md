@@ -4,6 +4,24 @@
 
 Todos los archivos finales usan notación Chen: entidades en rectángulos, atributos en óvalos y relaciones en rombos. Las cardinalidades se indican como mínimo..máximo en cada extremo.
 
+## Tipos de elementos
+
+| Elemento | Tipo (notación) | En Questly |
+|---|---|---|
+| Entidades | Fuertes (rectángulo simple) | `Usuario_persona`, `Habito_tarea`, `Meta`, `Recompensa` |
+| | Débiles (doble rectángulo) | `Animo` y `Habilidad` (dependen del usuario); `Recordatorio` y `Cumplimiento` (dependen del hábito). Su clave parcial es el `id_*` propio |
+| Relaciones | Regulares (rombo simple) | `tiene`, `define` (0..1), `asocia` (0..1), `obtiene` (N:M, con `fecha_obtencion`) |
+| | Identificadoras (doble rombo) | `registra` (usuario–ánimo), `desarrolla`, `configura`, `registra` (hábito–cumplimiento) |
+| Atributos | Clave primaria (subrayado continuo) | `id_usuario`, `id_habito`, `id_meta`, `id_recompensa` |
+| | Clave parcial (subrayado discontinuo) | `id_animo`, `id_habilidad`, `id_recordatorio`, `id_cumplimiento` |
+| | Compuesto (ramas) | `fecha_nacimiento` = `dia` + `mes` + `año` |
+| | Multivaluado (doble óvalo) | `frecuencia` de `Habito_tarea` |
+| | Derivado (óvalo discontinuo) | `puntos_experiencia`, `nivel`, `nivel_habilidad`, `puntos_necesarios`, `total_completado`, `porcentaje_cumplido`, `racha_actual` |
+| | De relación | `fecha_obtencion`, unido al rombo `obtiene` |
+| | Simple (óvalo simple) | El resto, incluido `correo`, que es un único valor `UNIQUE` (UQ) |
+
+El diagrama es conceptual; en el esquema físico cada columna guarda un solo valor. `fecha_nacimiento` es una columna `date` y `frecuencia` guarda un único valor. Los atributos derivados `puntos_experiencia`, `nivel`, `nivel_habilidad` y `puntos_necesarios` se almacenan porque no hay una regla de negocio que los calcule; solo las métricas de seguimiento salen de la vista `estadistica_habito`.
+
 - `Questly-EER-Chen.png` / `.svg`: vista general con las ocho entidades base y todas las relaciones.
 - `Questly-Usuarios-Habitos-Chen.png` / `.svg`: atributos completos de usuario, hábito, meta y recordatorio.
 - `Questly-Perfil-Chen.png` / `.svg`: atributos de usuario, ánimo e habilidad.
@@ -17,4 +35,4 @@ Todos los archivos finales usan notación Chen: entidades en rectángulos, atrib
 
 Los códigos completos para editar/renderizar con Mermaid están en [`mermaid/`](mermaid/README.md) (`Questly-EER-Chen.mmd` y los cuatro subdiagramas). Se validaron con el MCP Mermaid usando `flowchart`, no `erDiagram`, para evitar patas de cuervo.
 
-Mermaid no ofrece óvalos Chen nativos: las cápsulas de los `.mmd` representan los atributos de forma aproximada. Los diagramas finales SVG y PNG de este directorio mantienen fidelidad geométrica estricta (óvalos Chen, rombos y rectángulos con fondo blanco) y se toman como la representación gráfica oficial.
+Mermaid no ofrece óvalos Chen nativos: las cápsulas de los `.mmd` representan los atributos de forma aproximada y no distinguen entidades débiles, relaciones identificadoras ni tipos de atributo; esa distinción solo está en el HTML y en los SVG/PNG. Los diagramas finales SVG y PNG de este directorio mantienen fidelidad geométrica estricta (óvalos Chen, rombos y rectángulos con fondo blanco) y se toman como la representación gráfica oficial.
