@@ -1,5 +1,11 @@
 # Sustentación Questly
 
+[Borrador de Entrega 3](Sustentacion-Questly-Entrega-3.html), basado en el esquema vigente de [Questly-PostgreSQL.sql](../entrega-3/Questly-PostgreSQL.sql). Usa **← / →** para navegar y **F** para pantalla completa. El [guion de ensayo](../docs/Preparacion-Entrega-3.md) incluye los ejemplos y pendientes.
+
+Los diagramas de Entrega 3 se pueden ampliar y descargar como SVG desde el [visor Chen](../diagramas/Questly-Diagramas-Chen-Entrega-3.html).
+
+## Entrega 2
+
 Deck HTML autocontenido para la sustentación de la Entrega 2.
 
 - **Archivo:** [`Sustentacion-Questly.html`](Sustentacion-Questly.html)

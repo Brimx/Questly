@@ -1,0 +1,295 @@
+# Guía Técnica y de Estudio por Bloques — Questly (Entrega 3)
+
+Documentación completa del código SQL/PL/pgSQL y del modelo de base de datos vigente de **Questly** (PostgreSQL 16+, **Entrega 3**), organizada en **4 bloques generales** para estudio y sustentación entre los 4 integrantes.
+
+## Mapa de los 4 bloques
+
+| Bloque | Integrante | Enfoque principal | Archivos fuente |
+| --- | --- | --- | --- |
+| **Bloque 1** | Juan Tamayo Córdoba | Modelo relacional, dominios, tablas, relaciones `ON DELETE CASCADE` y `JOIN`s | `entrega-3/Questly-PostgreSQL.sql`, `entrega-3/Consultas-Questly.sql` |
+| **Bloque 2** | María Romero Fuentes | Diccionario de columnas/variables, restricciones `CHECK`/`UNIQUE`, normalización BCNF, índices y subconsultas | `entrega-3/Questly-PostgreSQL.sql`, `entrega-3/Consultas-Questly.sql` |
+| **Bloque 3** | Santiago Montenegro Muñoz | Trigger, funciones, procedimiento y bloques anónimos PL/pgSQL con sus variables | `entrega-3/Questly-PostgreSQL.sql`, `entrega-3/Demos-Questly.sql` |
+| **Bloque 4** | Cristian Andrés Pérez | Transacciones, atomicidad, niveles de aislamiento, seguridad (roles/vista) y operación | `entrega-3/Demos-Questly.sql`, `entrega-3/Permisos-Questly.sql` |
+
+---
+
+# Bloque 1 — Modelo Relacional, Dominios y `JOIN`s *(Juan Tamayo Córdoba)*
+
+## 1.1 Visión del sistema y dominios de datos
+
+Questly gestiona hábitos, metas y progreso personal en PostgreSQL mediante **9 tablas** agrupadas en tres dominios funcionales:
+- **Core:** `usuario_persona`, `habito_tarea`.
+- **Progresión:** `recompensa`, `habito_recompensa` (tabla puente N:M), `meta`, `habilidad`.
+- **Telemetría y seguimiento:** `recordatorio`, `animo`, `estadistica`.
+
+```mermaid
+erDiagram
+    usuario_persona ||--o{ habito_tarea : "posee (usuario_id)"
+    usuario_persona ||--o{ habilidad : "desarrolla (usuario_id)"
+    usuario_persona ||--o{ animo : "registra (usuario_id)"
+    usuario_persona ||--o{ estadistica : "resume (usuario_id)"
+
+    habito_tarea ||--o{ meta : "tiene (habito_id)"
+    habito_tarea ||--o{ recordatorio : "programa (habito_id)"
+    habito_tarea ||--o{ habito_recompensa : "asocia (habito_id)"
+    recompensa ||--o{ habito_recompensa : "otorga (recompensa_id)"
+```
+
+## 1.2 Mapa de relaciones e integridad referencial (`entrega-3/Questly-PostgreSQL.sql:4-86`)
+
+Todas las **8 claves foráneas** son obligatorias (`NOT NULL`) y aplican **`ON DELETE CASCADE`** (con `ON UPDATE NO ACTION` por defecto en PostgreSQL):
+
+| Tabla hija | Columna FK | Tabla padre | Columna referenciada | Cardinalidad | `ON DELETE` |
+| --- | --- | --- | --- | --- | --- |
+| `habito_tarea` | `usuario_id` | `usuario_persona` | `id_usuario` | `N : 1` | `CASCADE` |
+| `habito_recompensa` | `habito_id` | `habito_tarea` | `id_habito` | `N : M` (lado hábito) | `CASCADE` |
+| `habito_recompensa` | `recompensa_id` | `recompensa` | `id_recompensa` | `N : M` (lado recompensa) | `CASCADE` |
+| `meta` | `habito_id` | `habito_tarea` | `id_habito` | `N : 1` | `CASCADE` |
+| `recordatorio` | `habito_id` | `habito_tarea` | `id_habito` | `N : 1` | `CASCADE` |
+| `habilidad` | `usuario_id` | `usuario_persona` | `id_usuario` | `N : 1` | `CASCADE` |
+| `animo` | `usuario_id` | `usuario_persona` | `id_usuario` | `N : 1` | `CASCADE` |
+| `estadistica` | `usuario_id` | `usuario_persona` | `id_usuario` | `N : 1` | `CASCADE` |
+
+**Propagación del borrado en cascada:**
+- Eliminar un registro en `usuario_persona` elimina automáticamente sus filas en `habito_tarea`, `habilidad`, `animo`, `estadistica` y, por segundo salto desde `habito_tarea`, sus filas en `meta`, `recordatorio` y `habito_recompensa`.
+- Eliminar una fila en `recompensa` elimina automáticamente sus vínculos en `habito_recompensa` sin alterar `habito_tarea`.
+
+## 1.3 Datos semilla cargados (`entrega-3/Questly-PostgreSQL.sql:237-330`)
+
+| Tabla | Filas | Contenido |
+| --- | --- | --- |
+| `usuario_persona` | 5 | 5 perfiles (`Ada Lumen`, `Bruno Nadir`, `Celia Ámbar`, `Diego Prisma`, `Elena Boreal`) con roles `aprendiz`, `maestro` y `experto`. |
+| `recompensa` | 5 | Umbrales de 500 a 8000 puntos (`Insignia Bronce` a `Titulo Maestro`). |
+| `habito_tarea` | 10 | 9 hábitos activos (`fecha_final IS NULL`) y 1 acotado, cubriendo prioridades alta/media/baja y frecuencias diaria/semanal/mensual. |
+| `habito_recompensa` | 8 | Asociaciones N:M entre hábitos y recompensas. |
+| `meta` | 8 | Objetivos cuantificables vinculados a hábitos. |
+| `recordatorio` | 6 | Alertas diarias programadas para hábitos 1–6. |
+| `habilidad` | 12 | Niveles entre 2 y 7 repartidos en los 5 usuarios. |
+| `animo` | 15 | 3 días de registros cubriendo los 5 estados válidos. |
+| `estadistica` | 8 | Resúmenes de dos semanas (`2026-04-11..17` y `2026-04-18..24`). |
+
+## 1.4 Consultas `JOIN` (`entrega-3/Consultas-Questly.sql:98-198, 263-299`)
+
+- **`INNER JOIN`** (`líneas 100-127, 144-150, 264-268, 295-299`): hábito-usuario, meta-hábito, recordatorio-hábito, habilidad-usuario, hábitos de prioridad alta, y JOIN de 3 tablas (`habito_tarea` ↔ `habito_recompensa` ↔ `recompensa` y `meta` ↔ `habito_tarea` ↔ `usuario_persona`).
+- **`LEFT JOIN`** (`líneas 130-141, 153-156, 161-164, 288-292`): usuarios con o sin estadísticas, hábitos con o sin metas, anti-join para hábitos sin metas (`WHERE m.id_meta IS NULL`) y usuarios sin habilidades (`WHERE habilidad.nombre_habilidad IS NULL`), recompensas con o sin hábito.
+- **`RIGHT JOIN`** (`líneas 167-169`): todas las metas junto a su hábito.
+- **`FULL OUTER JOIN`** (`líneas 172-183`): todos los usuarios con todos los ánimos; todos los hábitos con todas las recompensas a través de `habito_recompensa`.
+- **`CROSS JOIN`** (`líneas 188-197`): combinaciones de usuarios × estados de ánimo distintos y hábitos × `VALUES ('diaria'), ('semanal'), ('mensual')`.
+
+---
+
+# Bloque 2 — Diccionario de Variables, Restricciones, Normalización e Índices *(María Romero Fuentes)*
+
+## 2.1 Diccionario completo de tablas y columnas (`entrega-3/Questly-PostgreSQL.sql:4-86`)
+
+Todas las claves primarias surrogate usan `SERIAL` (secuencia `<tabla>_<columna>_seq`, `INTEGER NOT NULL`).
+
+### `usuario_persona` (`líneas 4-13`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_usuario` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `correo` | `VARCHAR(150)` | `NO` | — | `UNIQUE` |
+| `nombre` | `VARCHAR(100)` | `NO` | — | — |
+| `rol` | `VARCHAR(50)` | `NO` | `'aprendiz'` | `CHECK (rol IN ('aprendiz', 'maestro', 'experto'))` |
+| `fecha_nacimiento` | `DATE` | `SÍ` | `NULL` | Validada por trigger frente a `habito_tarea.fecha_inicio` |
+| `descripcion_tu` | `TEXT` | `SÍ` | `NULL` | — |
+| `puntos_experiencia` | `INT` | `NO` | `0` | `CHECK (puntos_experiencia >= 0)` |
+| `nivel` | `INT` | `NO` | `1` | `CHECK (nivel >= 1)` |
+
+### `habito_tarea` (`líneas 15-24`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_habito` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `nombre` | `VARCHAR(150)` | `NO` | — | Unicidad activa `ILIKE` garantizada por trigger |
+| `nivel_importancia` | `VARCHAR(20)` | `NO` | `'media'` | `CHECK (nivel_importancia IN ('alta', 'media', 'baja'))` |
+| `tiempo_invertido` | `INT` | `SÍ` | `NULL` | `CHECK (tiempo_invertido IS NULL OR tiempo_invertido > 0)` |
+| `fecha_inicio` | `DATE` | `NO` | `CURRENT_DATE` | Trigger exige `>= usuario_persona.fecha_nacimiento` |
+| `fecha_final` | `DATE` | `SÍ` | `NULL` | `CHECK (fecha_final IS NULL OR fecha_final >= fecha_inicio)` |
+| `frecuencia` | `VARCHAR(30)` | `NO` | `'diaria'` | `CHECK (frecuencia IN ('diaria', 'semanal', 'mensual'))` |
+| `usuario_id` | `INT` | `NO` | — | `FK → usuario_persona(id_usuario) ON DELETE CASCADE` |
+
+### `recompensa` (`líneas 26-31`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_recompensa` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `nombre` | `VARCHAR(100)` | `NO` | — | `UNIQUE` |
+| `descripcion` | `TEXT` | `SÍ` | `NULL` | — |
+| `puntos_necesarios` | `INT` | `NO` | — | `CHECK (puntos_necesarios > 0)` |
+
+### `habito_recompensa` (`líneas 34-38`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `habito_id` | `INT` | `NO` | — | `PK`, `FK → habito_tarea(id_habito) ON DELETE CASCADE` |
+| `recompensa_id` | `INT` | `NO` | — | `PK`, `FK → recompensa(id_recompensa) ON DELETE CASCADE` |
+
+### `meta` (`líneas 41-47`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_meta` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `descripcion` | `VARCHAR(255)` | `NO` | — | — |
+| `valor_objetivo` | `INT` | `NO` | — | `CHECK (valor_objetivo > 0)` |
+| `fecha_limite` | `DATE` | `SÍ` | `NULL` | Trigger advierte si excede `habito_tarea.fecha_final` |
+| `habito_id` | `INT` | `NO` | — | `FK → habito_tarea(id_habito) ON DELETE CASCADE` |
+
+### `recordatorio` (`líneas 50-56`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_recordatorio` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `fecha_hora` | `TIMESTAMP` | `NO` | — | — |
+| `mensaje` | `VARCHAR(255)` | `NO` | — | — |
+| `repeticion` | `VARCHAR(30)` | `SÍ` | `'única'` | `CHECK (repeticion IN ('única', 'diaria', 'semanal', 'mensual'))` |
+| `habito_id` | `INT` | `NO` | — | `FK → habito_tarea(id_habito) ON DELETE CASCADE` |
+
+### `habilidad` (`líneas 59-66`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_habilidad` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `nombre_habilidad` | `VARCHAR(100)` | `NO` | — | `UNIQUE (nombre_habilidad, usuario_id)` |
+| `descripcion` | `TEXT` | `SÍ` | `NULL` | — |
+| `nivel_habilidad` | `INT` | `NO` | `1` | `CHECK (nivel_habilidad BETWEEN 1 AND 10)` |
+| `usuario_id` | `INT` | `NO` | — | `FK → usuario_persona(id_usuario) ON DELETE CASCADE` |
+
+### `animo` (`líneas 69-75`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_animo` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `estado_actual` | `VARCHAR(30)` | `NO` | — | `CHECK (estado_actual IN ('excelente', 'bien', 'normal', 'triste', 'estresado'))` |
+| `comentario` | `TEXT` | `SÍ` | `NULL` | — |
+| `fecha_registro` | `DATE` | `NO` | `CURRENT_DATE` | — |
+| `usuario_id` | `INT` | `NO` | — | `FK → usuario_persona(id_usuario) ON DELETE CASCADE` |
+
+### `estadistica` (`líneas 78-86`)
+| Columna | Tipo | Nulo | Default | Restricciones |
+| --- | --- | --- | --- | --- |
+| `id_estadistica` | `SERIAL` | `NO` | secuencia | `PRIMARY KEY` |
+| `total_completado` | `INT` | `NO` | `0` | `CHECK (total_completado >= 0)` |
+| `porcentaje_cumplido` | `INT` | `NO` | `0` | `CHECK (porcentaje_cumplido BETWEEN 0 AND 100)` |
+| `racha_actual` | `INT` | `NO` | `0` | `CHECK (racha_actual >= 0)` |
+| `fecha_inicio_periodo` | `DATE` | `NO` | — | — |
+| `fecha_fin_periodo` | `DATE` | `NO` | — | `CHECK (fecha_fin_periodo >= fecha_inicio_periodo)` |
+| `usuario_id` | `INT` | `NO` | — | `FK → usuario_persona(id_usuario) ON DELETE CASCADE` |
+
+## 2.2 Dependencias funcionales y normalización (1FN → BCNF)
+
+Todas las tablas mantienen valores atómicos (1FN) y cada determinante de las dependencias declaradas es superclave (BCNF):
+
+| Tabla | Claves candidatas / Determinantes | Justificación |
+| --- | --- | --- |
+| `usuario_persona` | `id_usuario`, `correo` | `correo → id_usuario` y todos los atributos del perfil dependen de ambas claves candidatas. |
+| `habito_tarea` | `id_habito` | `id_habito → usuario_id` y configuración del hábito; los datos del propietario permanecen en `usuario_persona`. |
+| `recompensa` | `id_recompensa`, `nombre` | Ambas identifican unívocamente cada recompensa del catálogo. |
+| `habito_recompensa` | `(habito_id, recompensa_id)` | Elimina listas repetidas (1FN) y modela la relación N:M en BCNF sin atributos redundantes. |
+| `meta` | `id_meta` | Determina descripción, objetivo, fecha límite y hábito propietario. |
+| `recordatorio` | `id_recordatorio` | Determina horario, mensaje, repetición y hábito asociado. |
+| `habilidad` | `id_habilidad`, `(nombre_habilidad, usuario_id)` | Un usuario no puede duplicar la misma habilidad. |
+| `animo` | `id_animo` | Cada registro representa una entrada del historial emocional del usuario. |
+| `estadistica` | `id_estadistica` | Almacena resúmenes periódicos por usuario y rango de fechas (`fecha_fin_periodo >= fecha_inicio_periodo`). |
+
+## 2.3 Índices explícitos (`entrega-3/Questly-PostgreSQL.sql:220-235`)
+
+| Índice | Tabla | Definición | Propósito |
+| --- | --- | --- | --- |
+| `idx_habito_usuario_id` | `habito_tarea` | `(usuario_id)` | Joins y borrados en cascada por usuario. |
+| `idx_meta_habito_id` | `meta` | `(habito_id)` | Metas por hábito y cascada. |
+| `idx_recordatorio_habito_id` | `recordatorio` | `(habito_id)` | Recordatorios por hábito y cascada. |
+| `idx_habilidad_usuario_id` | `habilidad` | `(usuario_id)` | Habilidades por usuario (complementa `UNIQUE(nombre_habilidad, usuario_id)`). |
+| `idx_animo_usuario_id` | `animo` | `(usuario_id)` | Historial de ánimo por usuario. |
+| `idx_estadistica_usuario_id` | `estadistica` | `(usuario_id)` | Resúmenes por usuario. |
+| `idx_estadistica_rendimiento` | `estadistica` | `(porcentaje_cumplido DESC, racha_actual DESC)` | Índice compuesto descendente para rankings de cumplimiento y racha. |
+| `idx_habito_prioridad_alta` | `habito_tarea` | `(nombre) WHERE nivel_importancia = 'alta'` | Índice parcial reducido solo para hábitos prioritarios. |
+
+## 2.4 Filtros, agregaciones y subconsultas (`entrega-3/Consultas-Questly.sql:4-96, 200-285`)
+
+- **Filtros y ordenamiento** (`líneas 4-96`): `>=`, `=`, `!=`, `BETWEEN`, `IN`, `NOT IN`, `LIKE`, `IS NULL` / `IS NOT NULL`, `DISTINCT`, `ORDER BY`, `LIMIT 3`.
+- **Subconsultas** (`líneas 205-261, 279-282`): escalares con `AVG(puntos_experiencia)` y `MAX(nivel)`, pertenencia con `IN`/`NOT IN`, y correlacionadas con `COUNT(*)` en `WHERE` y en lista `SELECT`.
+- **Agrupamiento** (`líneas 271-276`): `GROUP BY u.id_usuario, u.nombre HAVING COUNT(*) >= 3`.
+
+---
+
+# Bloque 3 — Lógica Programada en PL/pgSQL *(Santiago Montenegro Muñoz)*
+
+## 3.1 Trigger `trg_validacion_completa_habito` y función `validacion_completa_habito()`
+Ubicación: `entrega-3/Questly-PostgreSQL.sql:91-168`.
+- **Disparo:** `BEFORE INSERT OR UPDATE ON habito_tarea FOR EACH ROW`.
+
+| Variable | Tipo | Uso |
+| --- | --- | --- |
+| `NEW` | `RECORD` | Fila entrante a insertar o actualizar. |
+| `v_fecha_nacimiento` | `DATE` | Fecha de nacimiento del usuario propietario. |
+| `v_habitos_activos` | `INT` | Cantidad de hábitos activos (`fecha_final IS NULL`) del usuario, excluyendo `COALESCE(NEW.id_habito, -1)`. |
+| `v_meta_incumple` | `BOOLEAN` | Indica si existe alguna meta del hábito con `fecha_limite > NEW.fecha_final`. |
+| `SQLERRM` | `TEXT` | Mensaje de error capturado en `EXCEPTION WHEN OTHERS`. |
+
+**Las 5 reglas que aplica:**
+1. Rechaza `NEW.fecha_final < NEW.fecha_inicio` con mensaje detallado.
+2. Rechaza `NEW.fecha_inicio < v_fecha_nacimiento` si el usuario tiene fecha de nacimiento registrada.
+3. Limita a **máximo 7 hábitos activos** (`fecha_final IS NULL`) por usuario.
+4. Impide duplicar el nombre de un hábito activo del mismo usuario usando `ILIKE` (insensible a mayúsculas).
+5. Si el hábito tiene `fecha_final`, emite `RAISE NOTICE` de advertencia cuando alguna meta asociada vence después de `fecha_final` (sin bloquear la operación).
+
+## 3.2 Funciones de dominio y procedimiento almacenado
+
+| Objeto | Firma y ubicación | Parámetros / Variables | Comportamiento |
+| --- | --- | --- | --- |
+| **Función** | `total_puntos_usuario(p_usuario_id INTEGER) RETURNS INTEGER` (`líneas 171-186`) | `p_usuario_id`, `v_total INTEGER` | Devuelve `puntos_experiencia` del usuario; si `NOT FOUND`, lanza `RAISE EXCEPTION`. |
+| **Función** | `recompensas_alcanzables(p_usuario_id integer) RETURNS SETOF recompensa STABLE` (`líneas 192-204`) | `p_usuario_id`, `puntos integer := total_puntos_usuario(p_usuario_id)` | Reutiliza `total_puntos_usuario` y retorna todas las recompensas con `puntos_necesarios <= puntos`. |
+| **Procedimiento** | `actualizar_puntos_experiencia(porcentaje NUMERIC)` (`líneas 207-218`) | `porcentaje NUMERIC` | Exige `porcentaje BETWEEN -50 AND 100`. Actualiza a todos los usuarios con `GREATEST(0, ROUND(puntos_experiencia * (1 + porcentaje / 100)))`. Se ejecuta con `CALL`. |
+
+## 3.3 Bloques anónimos operativos (`entrega-3/Demos-Questly.sql:11-196`)
+
+| Bloque | Líneas | Variables declaradas | Lógica |
+| --- | --- | --- | --- |
+| **1. Subir de nivel** | `11–35` | `v_usuario usuario_persona%ROWTYPE`, `v_nivel_nuevo INT` | Calcula `GREATEST(1, puntos_experiencia / 500)`; solo actualiza si `v_nivel_nuevo > v_usuario.nivel`. |
+| **2. Asignar recompensas** | `44–81` | `v_usuario_id INT`, `v_habito_id INT`, `v_recompensa recompensa%ROWTYPE` | Asigna las `recompensas_alcanzables` al primer hábito activo del usuario usando `ON CONFLICT DO NOTHING` e `IF FOUND`. |
+| **3. Reporte de rendimiento** | `89–138` | `v_usuario usuario_persona%ROWTYPE`, `v_habitos INT`, `v_habilidades INT`, `v_racha_max INT`, `v_animo_frecuente VARCHAR(30)` | Imprime resumen por usuario: hábitos activos, habilidades, mejor racha (`COALESCE(MAX(...), 0)`) y estado de ánimo más frecuente. |
+| **4. Alertas de metas** | `149–196` | `v_meta meta%ROWTYPE`, `v_habito_nombre VARCHAR(150)`, `v_usuario_nombre VARCHAR(100)`, `v_dias_restantes INT`, `v_estado VARCHAR(20)` | Calcula `fecha_limite - CURRENT_DATE` y clasifica en `VENCIDA` (`< 0`), `URGENTE` (`<= 7`), `PRÓXIMA` (`<= 30`) o salta con `CONTINUE`. |
+
+---
+
+# Bloque 4 — Transacciones, Aislamiento, Seguridad y Operación *(Cristian Andrés Pérez)*
+
+## 4.1 Transacciones y atomicidad (`entrega-3/Demos-Questly.sql:202-265, 286-307`)
+
+- **Transferencia de puntos** (`líneas 202–224`, variable `v_puntos_origen INT`): verifica saldo `>= 300` en usuario 1 antes de debitar 300 y acreditar 300 al usuario 2.
+- **Alta conjunta hábito + meta** (`líneas 230–247`, variable `v_id_habito INT`): inserta en `habito_tarea` capturando el ID con `RETURNING id_habito INTO v_id_habito` e inserta en `meta` dentro de la misma unidad atómica.
+- **Rollback por llave foránea** (`líneas 253–265`): intenta insertar un hábito con `usuario_id = 999`; `WHEN foreign_key_violation` captura el fallo y deshace la operación.
+- **Prueba de atomicidad** (`líneas 286–307`, variable `nuevo_habito integer`): inserta un hábito válido seguido de una meta inválida (`valor_objetivo = 0`, viola `CHECK`). Al capturar `check_violation`, comprueba con `IF EXISTS` que el hábito tampoco quedó guardado.
+
+## 4.2 Niveles de aislamiento y bloqueo (`entrega-3/Demos-Questly.sql:271-283`)
+
+- **`READ COMMITTED`** (`líneas 271–275`): cada sentencia ve únicamente datos confirmados al inicio de esa sentencia. Dos `SELECT` dentro de la misma transacción pueden observar cambios confirmados por otras sesiones entre ambas lecturas. Adecuado para reportes de experiencia.
+- **`SERIALIZABLE` + `FOR UPDATE`** (`líneas 279–283`): bloquea las filas de `habito_recompensa WHERE habito_id = 1` con `FOR UPDATE` e inserta `(1, 3)` con `ON CONFLICT DO NOTHING`. Garantiza ejecución equivalente a un orden serial; ante un conflicto de serialización (`SQLSTATE 40001`), la aplicación reintenta la transacción completa.
+
+## 4.3 Seguridad, roles y vista (`entrega-3/Permisos-Questly.sql`)
+
+- **Roles `NOLOGIN`** (`líneas 4–13`): `questly_api` (aplicación) y `questly_analista` (analítica), asignables a usuarios con credenciales gestionadas fuera del código.
+- **Vista `resumen_estadisticas`** (`líneas 15–20`): agrupa `estadistica` por `(fecha_inicio_periodo, fecha_fin_periodo)` exponiendo `total_resumenes` y `promedio_cumplimiento`, excluyendo todo dato personal (correo, nombre, nacimiento, descripción y textos libres).
+
+| Objeto | `PUBLIC` | `questly_analista` | `questly_api` | Propietario |
+| --- | --- | --- | --- | --- |
+| Esquema `public` | — | `USAGE` | `USAGE` | Todos |
+| Vista `resumen_estadisticas` | — | `SELECT` | — | Todos |
+| 8 tablas operativas (todas excepto `estadistica`) | — | Sin acceso | `SELECT, INSERT, UPDATE, DELETE` | Todos |
+| `estadistica` | — | Sin acceso | `SELECT, INSERT, UPDATE` (sin `DELETE`) | Todos |
+| 8 secuencias `*_seq` | — | Sin acceso | `USAGE` | Todos |
+| `total_puntos_usuario`, `recompensas_alcanzables` | `REVOKE EXECUTE` | Sin acceso | `EXECUTE` | Todos |
+| `actualizar_puntos_experiencia` | `REVOKE EXECUTE` | Sin acceso | Sin acceso | **Exclusivo** |
+
+## 4.4 Ejecución, respaldo y restauración
+
+```sh
+# 1. Crear base e instalar esquema, permisos y consultas
+createdb questly
+psql -X -v ON_ERROR_STOP=1 -d questly \
+  -f entrega-3/Questly-PostgreSQL.sql \
+  -f entrega-3/Permisos-Questly.sql \
+  -f entrega-3/Consultas-Questly.sql
+
+# 2. Ejecutar demostraciones en base de ensayo
+psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Demos-Questly.sql
+
+# 3. Respaldo y restauración verificada
+pg_dump -Fc -d questly -f questly.dump
+createdb questly_restaurada
+pg_restore --exit-on-error -d questly_restaurada questly.dump
+```
