@@ -1,48 +1,41 @@
 # Questly — Preparación de la Entrega 3
 
-[Questly-PostgreSQL.sql](../entrega-3/Questly-PostgreSQL.sql) incorpora el esquema PostgreSQL revisado por el equipo y carga semillas con perfiles ficticios. Los permisos, las consultas y las demostraciones tienen archivos propios. Se retiraron los borrados de tablas y roles y las contraseñas del script recibido. El [informe Questly](Questly-Entrega-3.pdf) actualiza el informe de trabajo con el esquema y el equipo confirmados en el repositorio.
+[Questly-PostgreSQL.sql](../entrega-3/Questly-PostgreSQL.sql) instala el esquema vigente y carga semillas ficticias. El [README](../README.md#entrega-3) indica el orden de los cuatro scripts. Este flujo parte de una base vacía; las migraciones numeradas de la Entrega 2 permanecen como su versión histórica y no forman parte de la instalación de la Entrega 3. El [informe](Questly-Entrega-3.pdf) y la [documentación técnica](Documentacion-Codigo-y-BD.md) describen el esquema vigente.
 
 ## Alineación con la primera entrega
 
 | Compromiso de la Entrega 1 | Qué cubre el esquema vigente |
 | --- | --- |
 | Usuarios con hábitos y metas cuantificables | `usuario_persona → habito_tarea → meta`. Cada meta exige un hábito y un objetivo positivo. |
-| Experiencia, nivel y recompensas | Experiencia y nivel se guardan en el perfil. `habito_recompensa` asocia recompensas con hábitos. Queda pendiente decidir cómo registrar la fecha y el motivo de obtención. La asignación de ejemplo usa puntos. |
-| Registrar cumplimiento y consultar evolución | `estadistica` conserva totales, porcentaje y racha por usuario y período. El compromiso de registrar eventos individuales sigue abierto. |
+| Experiencia, nivel y recompensas | El perfil guarda experiencia y nivel. La bitácora registra cambios de XP y `habito_recompensa` asocia premios con hábitos. La asignación de ejemplo usa puntos; no existe un historial de obtención con fecha y motivo. |
+| Registrar cumplimiento y consultar evolución | `estadistica` conserva totales, porcentaje y racha por usuario y período. No se implementó el registro de cada cumplimiento ni el cálculo de métricas por hábito en esta versión. |
 | Apoyar el seguimiento con recordatorios, habilidades y ánimo | Hay datos para las tres áreas. El alcance verificado es PostgreSQL. |
-| Incorporar correcciones del segundo corte | Comparar con la retroalimentación del docente. El esquema revisado vuelve a estadísticas almacenadas y metas obligatoriamente ligadas a hábitos. La documentación de Entrega 2 describe su propia versión. |
+| Incorporar correcciones del segundo corte | El cotejo con las observaciones del docente sigue pendiente: el repositorio no incluye esa retroalimentación. |
 
-## Dependencias y modelo vigente
+## Decisiones respecto a la Entrega 2
 
-Las nueve tablas tienen clave primaria. Cada FK indicada es obligatoria y usa `ON DELETE CASCADE`. Los atributos fuera de las claves dependen de las claves candidatas siguientes según las restricciones declaradas.
-
-| Tabla | Determinantes y relación |
+| Entrega 2 | Entrega 3 y consecuencia |
 | --- | --- |
-| usuario_persona | `id_usuario` y `correo` son claves candidatas. |
-| habito_tarea | `id_habito`; `usuario_id` referencia al propietario. |
-| recompensa | `id_recompensa` y `nombre` son claves candidatas. |
-| habito_recompensa | `(habito_id, recompensa_id)` identifica cada asociación N:M. Ambos atributos son FK; la tabla está en BCNF. |
-| meta | `id_meta`; `habito_id` referencia al hábito. |
-| recordatorio | `id_recordatorio`; `habito_id` referencia al hábito. |
-| habilidad | `id_habilidad` y `(nombre_habilidad, usuario_id)` son claves candidatas. |
-| animo | `id_animo`; `usuario_id` referencia al usuario. |
-| estadistica | `id_estadistica`; `usuario_id` referencia al usuario. Acordar si usuario y período deben formar una clave alternativa. |
+| Eventos en `cumplimiento` y vista `estadistica_habito` | El SQL revisado usa `estadistica` para presentar resúmenes ya registrados por perfil y período. Permite comparar períodos, pero no reconstruir qué hábito se completó cada día ni recalcular las métricas desde los eventos. |
+| Historial en `usuario_recompensa`, con `fecha_obtencion` | El SQL revisado enfoca los premios en su asociación N:M con los hábitos y muestra los alcanzables por XP. Se conserva el catálogo y se evita repetir una pareja hábito–premio, pero no se puede fechar la obtención. |
+| Meta opcionalmente vinculada mediante `SET NULL` | En el alcance vigente la meta mide un hábito concreto: `meta.habito_id` es obligatorio y se elimina en cascada con su hábito. |
+| SQL básico separado del ensayo | Se mantuvo la separación de responsabilidades en los scripts finales. Se retiraron los borrados iniciales de tablas y roles y las contraseñas del SQL recibido. Se añadieron una vista analítica limitada y la bitácora de XP. |
 
-La separación de atributos repetidos en la relación N:M mantiene valores atómicos. Con las DF enumeradas, cada determinante es superclave y las relaciones cumplen BCNF bajo esas dependencias. La auditoría final debe confirmar otras reglas del dominio, en particular si las estadísticas representan observaciones repetibles o un único resumen por período. La demo de nivel usa umbrales de experiencia y conserva el nivel ya alcanzado, por lo que la experiencia actual por sí sola no determina el nivel almacenado.
+El [EER Chen](../diagramas/Questly-EER-Chen-Entrega-3.svg), el [diccionario](Documentacion-Codigo-y-BD.md#21-diccionario-de-datos) y las [dependencias funcionales](Documentacion-Codigo-y-BD.md#22-dependencias-funcionales-y-normalización-1fn--bcnf) corresponden a la versión vigente. Las observaciones que se incorporen después deben reflejarse en esos tres artefactos.
 
 ## Ensayo para la sustentación
 
 1. Ejecutar el `LEFT JOIN` de hábitos sin metas y el JOIN de tres tablas entre hábito, relación puente y recompensa. Mostrar el agrupamiento con `HAVING` y la subconsulta de experiencia si preguntan por variedad.
 2. Explicar `correo → id_usuario` y la clave compuesta de `habito_recompensa`.
-3. Probar `SELECT total_puntos_usuario(1)` y `SELECT * FROM recompensas_alcanzables(1)`. Como propietario, ejecutar `CALL actualizar_puntos_experiencia(10)` dentro de `BEGIN` y `ROLLBACK`. Mostrar el trigger intentando iniciar un hábito antes del nacimiento del propietario.
+3. Probar `SELECT total_puntos_usuario(1)` y `SELECT * FROM recompensas_alcanzables(1)`. Como propietario, ejecutar `CALL actualizar_puntos_experiencia(10)` dentro de `BEGIN` y `ROLLBACK`. Mostrar la validación de la fecha anterior al nacimiento y la [demo de auditoría](../entrega-3/Demos-Questly.sql#L228): guardar los mismos puntos no genera una fila; cambiar el saldo sí.
 4. Ejecutar el último bloque de [Demos-Questly.sql](../entrega-3/Demos-Questly.sql). La meta con objetivo cero falla y el bloque comprueba que el hábito tampoco quedó guardado.
 5. Para explicar `READ COMMITTED`, leer el mismo dato en dos sentencias mientras otra sesión confirma un cambio. Distinguir `FOR UPDATE` de `SERIALIZABLE` y explicar el reintento completo si hay un error de serialización.
 
-Reparto sugerido. Juan Tamayo Córdoba presenta modelo y JOINs. María Romero Fuentes explica dependencias y normalización. Santiago Montenegro Muñoz presenta rutinas y disparador. Cristian Andrés Pérez conduce la demo de transacción y aislamiento. La guía exige que todos puedan responder por cualquier parte.
+Reparto sugerido. Juan Tamayo Córdoba presenta modelo y JOINs. María Romero Fuentes explica dependencias y normalización. Santiago Montenegro Muñoz presenta rutinas y disparadores. Cristian Andrés Pérez conduce la demo de transacción y aislamiento. La guía exige que todos puedan responder por cualquier parte.
 
 ## Seguridad y restauración
 
-`questly_analista` solo recibe acceso a la vista agregada `resumen_estadisticas`. `questly_api` tiene permisos operativos y acceso a las secuencias. Los roles son `NOLOGIN` y se asignan a cuentas provisionadas fuera del SQL. El correo, el nombre, la fecha de nacimiento, la descripción del perfil y los textos libres de ánimo, hábitos, metas y recordatorios quedan fuera de la vista. La rutina que modifica todos los puntos se reserva al propietario.
+`questly_analista` solo recibe acceso a la vista agregada `resumen_estadisticas`. `questly_api` tiene permisos operativos y acceso a las secuencias necesarias. Los roles son `NOLOGIN` y se asignan a cuentas provisionadas fuera del SQL. El correo, el nombre, la fecha de nacimiento, la descripción del perfil y los textos libres quedan fuera de la vista. La bitácora individual se reserva al propietario: la API puede cambiar XP y el trigger escribe el historial sin darle acceso directo a la tabla. El procedimiento que modifica los puntos de todos los usuarios también se reserva al propietario.
 
 Propuesta de operación. Generar un respaldo diario y otro antes de cada cambio de esquema. Conservarlos fuera del repositorio, en almacenamiento privado con acceso restringido. En otro clúster se deben aprovisionar primero los roles de grupo definidos en `Permisos-Questly.sql`, porque `pg_dump` de una base no exporta los roles globales.
 
@@ -52,19 +45,20 @@ createdb questly_restaurada
 pg_restore --exit-on-error -d questly_restaurada questly.dump
 ```
 
-Validado localmente con PostgreSQL 18.7. Se ejecutaron la instalación, las consultas y las demos con `ON_ERROR_STOP`. En una base vacía se restauró el respaldo y se compararon conteos y resultados de la vista con la original. Con `SET ROLE` se comprobó que el analista puede leer la vista, carece de SELECT sobre usuarios y ánimo, y la API puede insertar un hábito usando su secuencia. La demo registró «Atomicidad verificada».
+Ejecución verificada con PostgreSQL 18.7 el 3 de diciembre de 2026. Los cuatro scripts terminaron con `ON_ERROR_STOP`. `pg_restore --exit-on-error` reconstruyó una base vacía y coincidieron los conteos y las huellas del contenido ordenado de las diez tablas y la vista.
 
-## Estado frente a la guía (pp. 6–12)
+| Tabla o vista restaurada | Filas | Tabla o vista restaurada | Filas |
+| --- | ---: | --- | ---: |
+| `usuario_persona` | 5 | `habito_tarea` | 11 |
+| `meta` | 9 | `recordatorio` | 6 |
+| `recompensa` | 5 | `habito_recompensa` | 17 |
+| `habilidad` | 12 | `animo` | 15 |
+| `estadistica` | 8 | `auditoria_experiencia` | 2 |
+| `resumen_estadisticas` (vista) | 2 | | |
 
-| Área | Estado |
-| --- | --- |
-| SQL, JOINs, procedimiento y transacción | Esquema reproducible, consultas ejecutadas y reversión de las dos escrituras comprobada. El banco incluye dos JOIN de tres tablas, búsqueda de hábitos sin metas, HAVING, subconsulta y vista. Falta revalidar los índices con planes medidos sobre este esquema. |
-| Aislamiento | Los ejemplos de ambos niveles ejecutan. Queda ensayar la comparación simultánea en dos sesiones para mostrar la diferencia en vivo. |
-| Funciones y triggers | Hay dos funciones de dominio (`total_puntos_usuario` y `recompensas_alcanzables`), un procedimiento y un disparador. Falta un segundo disparador justificado. |
-| Roles y respaldo | Incorporados y probados localmente. |
-| Documentación integradora | Informe, comparación histórica, DF y [EER vigente](../diagramas/Questly-EER-Chen-Entrega-3.svg) disponibles. Falta el diccionario completo por columna y cerrar los compromisos pendientes de la primera entrega. |
-| Cierre académico | Ensayo grupal, revisión de retroalimentación y etiqueta `entrega-final` pendientes. |
+Con `SET ROLE`, el analista leyó la vista pero carecía de lectura sobre usuarios, estados de ánimo y bitácora. La API insertó un hábito y actualizó XP sin acceso a la bitácora. El `ROLLBACK` retiró tanto el cambio de saldo como su fila de auditoría. La primera validación rechazó un hábito anterior al nacimiento de su dueño. La demo de hábito y meta emitió «Atomicidad verificada».
 
+El [caso de índice medido](Evidencia-Indices.md#entrega-3) usa la versión vigente. El ensayo con los cuatro integrantes, el cotejo con las observaciones del docente y la etiqueta `entrega-final` se cierran antes de la entrega.
 ## Uso de IA
 
-Se usó Codex para cotejar fuentes, organizar y revisar SQL, preparar el informe y adaptar la presentación. La validación técnica incluyó PostgreSQL local, pruebas de permisos, ejecución de consultas, transacción y restauración. El equipo debe revisar y poder explicar el contenido antes de entregar.
+Se usó un asistente de IA para cotejar fuentes, adaptar y revisar SQL, incorporar la auditoría de experiencia y preparar el diccionario, el EER, el informe y la presentación. Se contrastó la documentación con el DDL y se ejecutaron en PostgreSQL local la instalación, las consultas, las comprobaciones de permisos y triggers, la transacción, la restauración y la medición del índice. El equipo debe revisar y poder explicar lo entregado.

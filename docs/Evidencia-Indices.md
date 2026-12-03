@@ -1,5 +1,80 @@
 # Índices y evidencia con `EXPLAIN ANALYZE`
 
+## Entrega 3
+
+Se midió `idx_habito_usuario_id` en PostgreSQL 18.7 sobre el [esquema final](../entrega-3/Questly-PostgreSQL.sql). La consulta busca los hábitos de un perfil. En una base de ensayo, después de ejecutar las demos, se agregaron 500 perfiles ficticios y 60 hábitos con fecha de cierre por perfil. La tabla tenía 30 011 filas al medir. Se usaron los mismos datos, filtro y estadísticas del planificador en ambos planes, sin forzar el tipo de escaneo.
+
+### Reproducción
+
+Ejecutar desde `psql` en una base de ensayo instalada según el [README](../README.md#entrega-3). El `ROLLBACK` retira los datos de medición y deja el índice original.
+
+```sql
+BEGIN;
+SET LOCAL client_min_messages = warning;
+
+INSERT INTO usuario_persona (correo, nombre, fecha_nacimiento)
+SELECT 'medicion-' || numero || '@example.com', 'Perfil de medición ' || numero, DATE '2000-01-01'
+FROM generate_series(1, 500) AS serie(numero);
+
+INSERT INTO habito_tarea (nombre, fecha_inicio, fecha_final, usuario_id)
+SELECT 'Hábito de medición ' || numero, DATE '2025-01-01', DATE '2025-12-31', id_usuario
+FROM usuario_persona CROSS JOIN generate_series(1, 60) AS serie(numero)
+WHERE correo LIKE 'medicion-%@example.com';
+
+SELECT id_usuario AS usuario_muestra
+FROM usuario_persona WHERE correo = 'medicion-250@example.com'
+\gset
+
+DROP INDEX public.idx_habito_usuario_id;
+ANALYZE public.habito_tarea;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id_habito, nombre, frecuencia FROM habito_tarea WHERE usuario_id = :usuario_muestra;
+
+CREATE INDEX idx_habito_usuario_id ON public.habito_tarea (usuario_id);
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id_habito, nombre, frecuencia FROM habito_tarea WHERE usuario_id = :usuario_muestra;
+
+ROLLBACK;
+```
+
+### Plan antes y después
+
+Antes, con el índice retirado de la base de ensayo:
+
+```text
+Seq Scan on habito_tarea  (cost=0.00..685.14 rows=59 width=34) (actual time=0.786..2.294 rows=60.00 loops=1)
+  Filter: (usuario_id = 256)
+  Rows Removed by Filter: 29951
+  Buffers: shared hit=310
+Planning:
+  Buffers: shared hit=31
+Planning Time: 0.190 ms
+Execution Time: 2.315 ms
+```
+
+Después de crear el índice:
+
+```text
+Bitmap Heap Scan on habito_tarea  (cost=4.74..153.87 rows=59 width=34) (actual time=0.055..0.065 rows=60.00 loops=1)
+  Recheck Cond: (usuario_id = 256)
+  Heap Blocks: exact=2
+  Buffers: shared hit=2 read=2
+  ->  Bitmap Index Scan on idx_habito_usuario_id  (cost=0.00..4.73 rows=59 width=0) (actual time=0.040..0.040 rows=60.00 loops=1)
+        Index Cond: (usuario_id = 256)
+        Index Searches: 1
+        Buffers: shared read=2
+Planning:
+  Buffers: shared hit=5 read=1
+Planning Time: 0.210 ms
+Execution Time: 0.093 ms
+```
+
+Ambos planes devolvieron 60 filas. El primero recorrió toda la tabla; el segundo usó el índice para ubicar las filas y leyó dos páginas de la tabla y dos del índice. El tiempo local pasó de 2,315 ms a 0,093 ms. Los valores dependen del tamaño, la distribución y la caché; el cambio de plan explica por qué se conserva el índice para búsquedas y reuniones por usuario.
+
+## Entrega 2
+
 La migración define índices para las FK y filtros previstos. Las claves primarias y restricciones `UNIQUE` ya generan índices propios en PostgreSQL.
 
 ## Índices explícitos

@@ -85,6 +85,15 @@ CREATE TABLE estadistica (
     usuario_id           INT    NOT NULL REFERENCES usuario_persona (id_usuario) ON DELETE CASCADE
 );
 
+CREATE TABLE public.auditoria_experiencia (
+    id_auditoria       BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    usuario_id         INT NOT NULL REFERENCES public.usuario_persona (id_usuario)
+                           ON UPDATE CASCADE ON DELETE CASCADE,
+    puntos_anteriores  INT NOT NULL,
+    puntos_nuevos      INT NOT NULL,
+    fecha_cambio       TIMESTAMPTZ NOT NULL DEFAULT statement_timestamp()
+);
+
 --------------------------------TRGIGERS --------------------------------------------
 
 -- Valida múltiples reglas de negocio para hábitos
@@ -167,6 +176,28 @@ CREATE TRIGGER trg_validacion_completa_habito
     FOR EACH ROW
     EXECUTE FUNCTION validacion_completa_habito();
 
+-- El rol de aplicación puede actualizar puntos, pero no escribir en la bitácora.
+CREATE FUNCTION public.auditar_experiencia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    INSERT INTO public.auditoria_experiencia (usuario_id, puntos_anteriores, puntos_nuevos)
+    VALUES (NEW.id_usuario, OLD.puntos_experiencia, NEW.puntos_experiencia);
+    RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.auditar_experiencia() FROM PUBLIC;
+
+CREATE TRIGGER trg_auditar_experiencia
+    AFTER UPDATE ON public.usuario_persona
+    FOR EACH ROW
+    WHEN (OLD.puntos_experiencia IS DISTINCT FROM NEW.puntos_experiencia)
+    EXECUTE FUNCTION public.auditar_experiencia();
+
 -- Retorna el total de puntos de experiencia acumulados
 CREATE OR REPLACE FUNCTION total_puntos_usuario(p_usuario_id INTEGER)
 RETURNS INTEGER AS $$
@@ -223,6 +254,8 @@ CREATE INDEX idx_recordatorio_habito_id 	ON recordatorio(habito_id);
 CREATE INDEX idx_habilidad_usuario_id 		ON habilidad(usuario_id);
 CREATE INDEX idx_animo_usuario_id 			ON animo(usuario_id);
 CREATE INDEX idx_estadistica_usuario_id 	ON estadistica(usuario_id);
+
+CREATE INDEX idx_auditoria_experiencia_usuario ON public.auditoria_experiencia(usuario_id);
 
 -- Mostrar estadísticas de forma DESCENDENTE.
 CREATE INDEX idx_estadistica_rendimiento

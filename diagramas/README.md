@@ -2,7 +2,7 @@
 
 ## Entrega 3
 
-El [visor Chen actualizado](Questly-Diagramas-Chen-Entrega-3.html) reúne el [EER de nueve tablas](Questly-EER-Chen-Entrega-3.svg) y el [detalle de hábitos y recompensas](Questly-Recompensas-Chen-Entrega-3.svg). Los dos SVG se extrajeron del HTML y se usan en la sustentación. La vista general concentra las ocho relaciones; el detalle muestra los atributos necesarios para explicar la clave compuesta. Se usan líneas dobles para participación total y líneas simples para participación opcional. Los identificadores propios de ánimo, habilidad, recordatorio y estadística son claves primarias completas; sus FK obligatorias se muestran mediante la participación total.
+El [visor Chen actualizado](Questly-Diagramas-Chen-Entrega-3.html) reúne el [EER de diez tablas](Questly-EER-Chen-Entrega-3.svg) y el [detalle de hábitos y recompensas](Questly-Recompensas-Chen-Entrega-3.svg). Ambos SVG se usan en la sustentación. La vista general reúne las nueve relaciones e incluye los atributos de `auditoria_experiencia`; el detalle muestra la clave compuesta de `habito_recompensa`. Se usan líneas dobles para participación total y líneas simples para participación opcional: cada fila de la bitácora pertenece a un usuario (`1..1`), y cada usuario puede tener cero o más filas (`0..N`). Los identificadores propios de ánimo, habilidad, recordatorio y estadística son claves primarias completas; sus FK obligatorias se muestran mediante la participación total.
 
 ## Entrega 2
 

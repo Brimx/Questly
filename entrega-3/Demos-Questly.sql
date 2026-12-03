@@ -225,6 +225,48 @@ $$;
 
 
 
+-- Auditoría: solo se registra el cambio real. El ensayo se revierte al terminar.
+BEGIN;
+DO $$
+DECLARE
+    puntos_iniciales integer;
+    ultima_auditoria bigint;
+    cambio auditoria_experiencia%ROWTYPE;
+BEGIN
+    SELECT puntos_experiencia INTO STRICT puntos_iniciales
+    FROM usuario_persona
+    WHERE id_usuario = 1;
+
+    SELECT COALESCE(MAX(id_auditoria), 0) INTO ultima_auditoria
+    FROM auditoria_experiencia
+    WHERE usuario_id = 1;
+
+    UPDATE usuario_persona SET puntos_experiencia = puntos_iniciales WHERE id_usuario = 1;
+
+    IF EXISTS (
+        SELECT 1 FROM auditoria_experiencia
+        WHERE usuario_id = 1 AND id_auditoria > ultima_auditoria
+    ) THEN
+        RAISE EXCEPTION 'Guardar los mismos puntos no debe generar una entrada de auditoría';
+    END IF;
+
+    UPDATE usuario_persona SET puntos_experiencia = puntos_iniciales + 10 WHERE id_usuario = 1;
+
+    SELECT * INTO STRICT cambio
+    FROM auditoria_experiencia
+    WHERE usuario_id = 1 AND id_auditoria > ultima_auditoria;
+
+    IF cambio.puntos_anteriores <> puntos_iniciales OR cambio.puntos_nuevos <> puntos_iniciales + 10 THEN
+        RAISE EXCEPTION 'La auditoría no registró el saldo anterior y el nuevo correctamente';
+    END IF;
+
+    RAISE NOTICE 'Auditoría verificada: usuario %, % → % puntos, fecha %.',
+        cambio.usuario_id, cambio.puntos_anteriores, cambio.puntos_nuevos, cambio.fecha_cambio;
+END;
+$$;
+ROLLBACK;
+
+
 -- REGISTRAR NUEVO HÁBITO + META EN UNA SOLA OPERACIÓN
 
 DO $$

@@ -22,6 +22,8 @@ GROUP BY fecha_inicio_periodo, fecha_fin_periodo;
 GRANT USAGE ON SCHEMA public TO questly_api, questly_analista;
 GRANT SELECT ON resumen_estadisticas TO questly_analista;
 
+REVOKE ALL ON TABLE public.auditoria_experiencia FROM PUBLIC, questly_api, questly_analista;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     usuario_persona, habito_tarea, recompensa, habito_recompensa,
     meta, recordatorio, habilidad, animo

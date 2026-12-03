@@ -751,7 +751,7 @@ h2.title em {
     margin-top: 20px;
 }
 
-.diagram-frame.eer { height: 700px; }
+.diagram-frame.eer { height: 640px; }
 .diagram-frame.sub { height: 590px; }
 
 .diagram-frame img { display: block; max-width: 100%; max-height: 100%; }
@@ -1167,7 +1167,7 @@ pre.code .c { color: #76857D; font-style: italic; }
             <div class="it-row reveal">
                 <span class="it-num">BLOQUE 01</span>
                 <span class="it-title">Modelo y JOINs</span>
-                <span class="it-desc"><strong>Juan Tamayo Córdoba</strong> — 9 tablas por dominio, claves foráneas ON DELETE CASCADE, EER Chen y consultas JOIN.</span>
+                <span class="it-desc"><strong>Juan Tamayo Córdoba</strong> — 9 tablas de dominio y 1 de auditoría, EER Chen y consultas JOIN.</span>
             </div>
             <div class="it-row reveal">
                 <span class="it-num">BLOQUE 02</span>
@@ -1177,7 +1177,7 @@ pre.code .c { color: #76857D; font-style: italic; }
             <div class="it-row reveal">
                 <span class="it-num">BLOQUE 03</span>
                 <span class="it-title">Lógica PL/pgSQL</span>
-                <span class="it-desc"><strong>Santiago Montenegro Muñoz</strong> — Trigger de validación, funciones de dominio, procedimiento y bloques operativos.</span>
+                <span class="it-desc"><strong>Santiago Montenegro Muñoz</strong> — Triggers de validación y auditoría de XP, funciones y procedimiento.</span>
             </div>
             <div class="it-row reveal">
                 <span class="it-num">BLOQUE 04</span>
@@ -1194,9 +1194,9 @@ pre.code .c { color: #76857D; font-style: italic; }
     <div class="divider-inner">
         <p class="kicker reveal">Bloque 01 · Juan Tamayo Córdoba</p>
         <h2 class="reveal">Modelo relacional<br>y <em>JOINs</em></h2>
-        <p class="divider-lede reveal">Nueve tablas organizadas por dominio funcional, ocho claves foráneas obligatorias con borrado en cascada y consultas relacionales sobre relaciones 1:N y N:M.</p>
+        <p class="divider-lede reveal">Nueve tablas de dominio y una bitácora de XP, vinculadas por nueve claves foráneas obligatorias con borrado en cascada.</p>
         <ul class="divider-list reveal">
-            <li>Core, Progresión y Telemetría</li>
+            <li>Núcleo, progresión, seguimiento y auditoría de XP</li>
             <li>Diagrama EER en notación Chen y relación puente habito_recompensa</li>
             <li>Consultas LEFT JOIN e INNER JOIN de tres tablas</li>
         </ul>
@@ -1210,12 +1210,12 @@ pre.code .c { color: #76857D; font-style: italic; }
     <div class="slide-body">
         <p class="kicker reveal">Dominios e integridad referencial</p>
         <h2 class="title reveal">Del hábito al seguimiento</h2>
-        <p class="lede reveal">Las 9 tablas se vinculan mediante 8 claves foráneas NOT NULL con política uniforme ON DELETE CASCADE.</p>
+        <p class="lede reveal">Las 10 tablas se vinculan mediante 9 claves foráneas NOT NULL con ON DELETE CASCADE.</p>
         <div class="e3-rows">
             <div class="e3-row reveal"><h3>Core · Usuario → hábito</h3><p>usuario_persona y habito_tarea forman el núcleo. Cada hábito tiene propietario obligatorio y se elimina en cascada si se borra el usuario.</p></div>
             <div class="e3-row reveal"><h3>Progresión · Hábito ↔ recompensa</h3><p>habito_recompensa resuelve la relación N:M con clave primaria compuesta (habito_id, recompensa_id). meta y habilidad completan la progresión.</p></div>
             <div class="e3-row reveal"><h3>Telemetría · Seguimiento</h3><p>recordatorio pertenece al hábito; animo y estadistica almacenan el historial emocional y los resúmenes por período del usuario.</p></div>
-            <div class="e3-row reveal"><h3>Propagación en cascada</h3><p>Eliminar un usuario limpia sus hábitos, habilidades, ánimos y estadísticas, y por segundo salto sus metas, recordatorios y vínculos de recompensa.</p></div>
+            <div class="e3-row reveal"><h3>Auditoría · Cambios de XP</h3><p>auditoria_experiencia guarda los puntos anteriores, los nuevos y la fecha de cambio. Sus filas también se eliminan en cascada al borrar al usuario.</p></div>
         </div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 01</span></footer>
@@ -1227,7 +1227,7 @@ pre.code .c { color: #76857D; font-style: italic; }
         <p class="kicker reveal">Diagrama Chen</p>
         <h2 class="title reveal">El esquema vigente en notación Chen</h2>
         <p class="lede reveal">Línea doble para participación obligatoria y línea simple para participación opcional.</p>
-        <div class="diagram-frame sub reveal"><img src="../diagramas/Questly-EER-Chen-Entrega-3.svg" alt="Nueve tablas y ocho relaciones del esquema PostgreSQL vigente."></div>
+        <div class="diagram-frame eer reveal"><img src="../diagramas/Questly-EER-Chen-Entrega-3.svg" alt="Diez tablas y nueve relaciones. Cada usuario puede tener cero o más filas de auditoría de XP; cada fila pertenece a un único usuario."></div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 01</span></footer>
 </section>
@@ -1237,7 +1237,7 @@ pre.code .c { color: #76857D; font-style: italic; }
     <div class="slide-body">
         <p class="kicker reveal">Diagrama Chen · Relación N:M</p>
         <h2 class="title reveal">La clave compuesta de las recompensas</h2>
-        <p class="lede reveal">Cada vínculo apunta a un hábito y a una recompensa. La pareja de claves foráneas identifica la fila sin duplicados.</p>
+        <p class="lede reveal">La pareja de claves impide vínculos duplicados entre hábitos y recompensas. El esquema no registra cumplimientos individuales ni historial de recompensas obtenidas.</p>
         <div class="diagram-frame sub reveal"><img src="../diagramas/Questly-Recompensas-Chen-Entrega-3.svg" alt="Tabla puente habito_recompensa con habito_id y recompensa_id como claves primarias y foráneas."></div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 01</span></footer>
@@ -1283,7 +1283,7 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
         <ul class="divider-list reveal">
             <li>Dependencias funcionales y claves candidatas</li>
             <li>Restricciones CHECK, UNIQUE y valores por defecto</li>
-            <li>Ocho índices explícitos: FK, compuesto descendente y parcial</li>
+            <li>Nueve índices explícitos: sobre FK, compuesto descendente y parcial</li>
         </ul>
     </div>
     <span class="divider-num" aria-hidden="true">02</span>
@@ -1328,7 +1328,7 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
             <div class="card reveal">
                 <span class="card-num">03 / UNICIDAD Y DEFAULTS</span>
                 <h3>Identidad consistente</h3>
-                <p>Claves SERIAL, correos y nombres de recompensa únicos, y defaults como nivel = 1 y frecuencia = 'diaria'.</p>
+                <p>Claves SERIAL en el dominio e IDENTITY en la bitácora. Correos y nombres de recompensa únicos; nivel = 1 y frecuencia = 'diaria' por defecto.</p>
                 <span class="code-inline">UNIQUE (nombre_habilidad, usuario_id)</span>
             </div>
         </div>
@@ -1340,12 +1340,13 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
     <header class="slide-head"><span>Bloque 02 · Rendimiento</span><span class="page"></span></header>
     <div class="slide-body">
         <p class="kicker reveal">Estrategia de indexación</p>
-        <h2 class="title reveal">Ocho índices para consultas y cascadas</h2>
-        <p class="lede reveal">Además de los índices automáticos de PK y UNIQUE, el esquema declara 8 índices B-tree especializados.</p>
+        <h2 class="title reveal">Nueve índices para consultas y cascadas</h2>
+        <p class="lede reveal">El esquema declara 9 índices B-tree además de los creados por PK y UNIQUE.</p>
         <div class="e3-rows">
-            <div class="e3-row reveal"><h3>6 índices sobre FK</h3><p>habito_tarea(usuario_id), meta(habito_id), recordatorio(habito_id), habilidad(usuario_id), animo(usuario_id) y estadistica(usuario_id).</p></div>
+            <div class="e3-row reveal"><h3>7 índices sobre FK</h3><p>usuario_id en hábitos, habilidades, ánimo, estadísticas y auditoría; habito_id en metas y recordatorios.</p></div>
             <div class="e3-row reveal"><h3>idx_estadistica_rendimiento</h3><p>Índice compuesto descendente (porcentaje_cumplido DESC, racha_actual DESC) para rankings de cumplimiento.</p></div>
             <div class="e3-row reveal"><h3>idx_habito_prioridad_alta</h3><p>Índice parcial sobre habito_tarea(nombre) WHERE nivel_importancia = 'alta', reduciendo tamaño en disco.</p></div>
+            <div class="e3-row reveal"><h3>EXPLAIN (ANALYZE, BUFFERS)</h3><p>Filtro por usuario: de 2.315 ms (Seq Scan) a 0.093 ms (Bitmap Heap Scan con idx_habito_usuario_id). Medición local en PostgreSQL 18.7 con 30&nbsp;000 hábitos ficticios añadidos.</p></div>
         </div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 02</span></footer>
@@ -1356,11 +1357,11 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
     <div class="divider-inner">
         <p class="kicker reveal">Bloque 03 · Santiago Montenegro Muñoz</p>
         <h2 class="reveal">Lógica programada<br>en <em>PL/pgSQL</em></h2>
-        <p class="divider-lede reveal">Reglas de negocio encapsuladas dentro del motor: funciones de consulta, procedimiento de ajuste masivo, disparador preventivo y bloques operativos.</p>
+        <p class="divider-lede reveal">Funciones de consulta, procedimiento de ajuste masivo, dos disparadores y bloques operativos dentro del motor.</p>
         <ul class="divider-list reveal">
             <li>Funciones total_puntos_usuario y recompensas_alcanzables</li>
             <li>Procedimiento actualizar_puntos_experiencia</li>
-            <li>Trigger trg_validacion_completa_habito y bloques DO $$</li>
+            <li>Validación de hábitos, auditoría de XP y bloques DO $$</li>
         </ul>
     </div>
     <span class="divider-num" aria-hidden="true">03</span>
@@ -1370,34 +1371,34 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
 <section class="slide">
     <header class="slide-head"><span>Bloque 03 · PL/pgSQL</span><span class="page"></span></header>
     <div class="slide-body">
-        <p class="kicker reveal">Rutinas y disparador</p>
-        <h2 class="title reveal">Función, procedimiento y disparador</h2>
+        <p class="kicker reveal">Rutinas y disparadores</p>
+        <h2 class="title reveal">Cómo se ejecuta la lógica del motor</h2>
         <p class="lede reveal">Cada objeto del motor cumple un rol específico y se invoca de manera distinta.</p>
         <div class="e3-rows">
             <div class="e3-row reveal"><h3>Funciones · SELECT</h3><p>total_puntos_usuario(id) valida existencia y retorna XP. recompensas_alcanzables(id) (STABLE, SETOF recompensa) la reutiliza para listar recompensas alcanzables.</p></div>
             <div class="e3-row reveal"><h3>Procedimiento · CALL</h3><p>actualizar_puntos_experiencia(porcentaje) valida el rango [-50, 100] y ajusta la XP global con GREATEST(0, ROUND(...)).</p></div>
-            <div class="e3-row reveal"><h3>Disparador · Automático</h3><p>trg_validacion_completa_habito se dispara BEFORE INSERT OR UPDATE FOR EACH ROW sobre habito_tarea.</p></div>
+            <div class="e3-row reveal"><h3>Bloques DO $$</h3><p>Suben de nivel cada 500 XP, vinculan recompensas a hábitos, reportan rendimiento y moda emocional, y alertan sobre fechas límite de metas.</p></div>
         </div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 03</span></footer>
 </section>
 
 <section class="slide">
-    <header class="slide-head"><span>Bloque 03 · Validación y automatización</span><span class="page"></span></header>
+    <header class="slide-head"><span>Bloque 03 · Validación y auditoría</span><span class="page"></span></header>
     <div class="slide-body">
-        <p class="kicker reveal">Trigger y bloques DO $$</p>
-        <h2 class="title reveal">Reglas activas en cada operación</h2>
-        <p class="lede reveal">El trigger protege reglas entre tablas y los bloques anónimos automatizan progresión y alertas.</p>
+        <p class="kicker reveal">Dos triggers por fila</p>
+        <h2 class="title reveal">Validar hábitos y auditar cambios de XP</h2>
+        <p class="lede reveal">El primer trigger valida antes de guardar un hábito. El segundo registra cambios efectivos de XP en la misma transacción.</p>
         <div class="card-grid cols-2">
             <div class="card reveal">
-                <span class="card-num">TRIGGER · 5 VALIDACIONES</span>
-                <h3>validacion_completa_habito()</h3>
-                <p>Usa v_fecha_nacimiento, v_habitos_activos y v_meta_incumple: valida fecha_final ≥ fecha_inicio, inicio ≥ nacimiento, máximo 7 hábitos activos, no duplicidad con ILIKE y avisa con NOTICE si una meta vence tras fecha_final.</p>
+                <span class="card-num">BEFORE INSERT OR UPDATE · HABITO_TAREA</span>
+                <h3>Validación de hábitos</h3>
+                <p>trg_validacion_completa_habito rechaza fechas fuera de orden o anteriores al nacimiento, más de 7 hábitos activos y nombres activos duplicados. Avisa con NOTICE si una meta vence después del hábito.</p>
             </div>
             <div class="card reveal">
-                <span class="card-num">BLOQUES DO $$ · 4 PROCESOS</span>
-                <h3>Automatización con %ROWTYPE</h3>
-                <p>1) Subida de nivel cada 500 XP. 2) Asignación automática de recompensas con ON CONFLICT DO NOTHING. 3) Reporte de rendimiento y moda emocional. 4) Alertas de metas (VENCIDA, URGENTE, PRÓXIMA).</p>
+                <span class="card-num">AFTER UPDATE · USUARIO_PERSONA</span>
+                <h3>Auditoría de experiencia</h3>
+                <p>Demo de trg_auditar_experiencia: la misma XP no crea una fila; un UPDATE que cambia la XP registra el antes y el después. ROLLBACK revierte la XP y retira la fila.</p>
             </div>
         </div>
     </div>
@@ -1455,11 +1456,12 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
     <div class="slide-body">
         <p class="kicker reveal">Mínimo privilegio y respaldo</p>
         <h2 class="title reveal">Qué puede consultar y ejecutar cada rol</h2>
-        <p class="lede reveal">Roles NOLOGIN sin contraseñas en código, vista agregada sin PII y respaldo validado en base vacía.</p>
+        <p class="lede reveal">Roles NOLOGIN, vista agregada sin datos personales y respaldo validado.</p>
         <div class="e3-rows">
             <div class="e3-row reveal"><h3>questly_analista</h3><p>Solo posee SELECT sobre la vista resumen_estadisticas. Carece de acceso directo a tablas con correos, nombres o textos libres.</p></div>
-            <div class="e3-row reveal"><h3>questly_api</h3><p>CRUD en 8 tablas operativas, sin DELETE en estadistica, USAGE en las 8 secuencias y EXECUTE en las dos funciones de dominio.</p></div>
-            <div class="e3-row reveal"><h3>Propietario y respaldo</h3><p>actualizar_puntos_experiencia es exclusiva del propietario (PUBLIC revocado). Respaldo pg_dump -Fc y restauración pg_restore verificados.</p></div>
+            <div class="e3-row reveal"><h3>questly_api</h3><p>CRUD en 8 tablas; SELECT, INSERT y UPDATE en estadistica; USAGE en 8 secuencias y EXECUTE en 2 funciones de dominio.</p></div>
+            <div class="e3-row reveal"><h3>Bitácora privada</h3><p>API, analista y PUBLIC carecen de acceso directo. El trigger escribe con privilegios del propietario (SECURITY DEFINER); el procedimiento masivo también se reserva al propietario.</p></div>
+            <div class="e3-row reveal"><h3>Restauración verificada</h3><p>pg_dump -Fc y pg_restore en una base vacía: 10 tablas y la vista recuperadas, incluidas las 2 filas de auditoría.</p></div>
         </div>
     </div>
     <footer class="slide-foot"><span>Base de Datos I · Ingeniería de Sistemas</span><span>Bloque 04</span></footer>
@@ -1475,12 +1477,12 @@ ORDER BY h.id_habito, r.id_recompensa;</code></pre>
             <div class="idea reveal">
                 <span class="n">01</span>
                 <h3>Integridad completa</h3>
-                <p>9 tablas en BCNF, 8 claves foráneas con ON DELETE CASCADE, restricciones CHECK/UNIQUE y 8 índices B-tree operativos.</p>
+                <p>10 tablas, 9 claves foráneas con ON DELETE CASCADE, restricciones CHECK/UNIQUE y 9 índices B-tree explícitos.</p>
             </div>
             <div class="idea reveal">
                 <span class="n">02</span>
                 <h3>Lógica en el motor</h3>
-                <p>Trigger de 5 validaciones, dos funciones de dominio, procedimiento masivo y bloques PL/pgSQL reproducibles.</p>
+                <p>Dos triggers: validación de hábitos y bitácora transaccional de cambios de XP. Dos funciones de dominio y un procedimiento masivo.</p>
             </div>
             <div class="idea reveal">
                 <span class="n">03</span>

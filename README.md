@@ -6,9 +6,16 @@ Questly permite dar seguimiento a hábitos, tareas y metas con mecánicas de pro
 
 ## Entrega 3
 
-El esquema vigente está en [Questly-PostgreSQL.sql](entrega-3/Questly-PostgreSQL.sql), incorporado a partir del SQL revisado por el equipo. Consulta el [informe de Entrega 3](docs/Questly-Entrega-3.pdf), la [revisión de requisitos](docs/Preparacion-Entrega-3.md) y la [presentación](presentacion/Sustentacion-Questly-Entrega-3.html).
+| Entregable | Ruta |
+| --- | --- |
+| Informe | [Questly-Entrega-3.pdf](docs/Questly-Entrega-3.pdf) |
+| EER final | [Diagrama Chen](diagramas/Questly-EER-Chen-Entrega-3.svg) |
+| Esquema, diccionario, normalización y guía de estudio | [Documentación técnica](docs/Documentacion-Codigo-y-BD.md) |
+| Cambios respecto a entregas previas, restauración y uso de IA | [Preparación de Entrega 3](docs/Preparacion-Entrega-3.md) |
+| Medición de índices | [Planes de Entrega 3](docs/Evidencia-Indices.md#entrega-3) |
+| Demo en vivo | [Presentación](presentacion/Sustentacion-Questly-Entrega-3.html) |
 
-Ejecutar como propietario con capacidad de crear roles, sobre una base de ensayo vacía:
+Ejecutar como propietario con capacidad de crear roles, sobre una base de ensayo vacía. Los cuatro scripts de esta entrega forman un flujo independiente de `migraciones/`, que conserva la Entrega 2:
 
 ```sh
 createdb questly
@@ -19,7 +26,7 @@ psql -X -v ON_ERROR_STOP=1 -d questly \
 psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Demos-Questly.sql
 ```
 
-Las demos modifican registros de ejemplo. Ejecutarlas en una base de ensayo.
+Las demos modifican registros de ejemplo. Los avisos «Auditoría verificada» y «Atomicidad verificada» confirman las comprobaciones de cambio de experiencia y de alta conjunta de hábito y meta.
 
 ## Archivos de Entrega 2
 
