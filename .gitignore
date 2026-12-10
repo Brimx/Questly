@@ -1,0 +1,3 @@
+# Datos vivos del clúster PostgreSQL local (initdb): binarios, locks y socket.
+# Nunca versionar; el esquema reproducible está en entrega-3/*.sql.
+bd-datos/
