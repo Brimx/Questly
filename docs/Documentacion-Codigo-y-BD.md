@@ -278,13 +278,16 @@ Ubicación: [`Questly-PostgreSQL.sql:100`](../entrega-3/Questly-PostgreSQL.sql#L
 
 [`Demos-Questly.sql:228`](../entrega-3/Demos-Questly.sql#L228) comprueba una escritura sin cambio y una subida de diez puntos. Después hace `ROLLBACK` para dejar el saldo y la bitácora como estaban al inicio de ese bloque.
 
-## 3.2 Funciones de dominio y procedimiento almacenado
+Ambos triggers son inmediatos y no son triggers de restricción diferibles: no hace falta aplazarlos. La validación `BEFORE` debe rechazar la fila antes de guardarla; la auditoría `AFTER` registra cada cambio efectivo dentro de la misma transacción y se revierte con ella.
+
+## 3.2 Funciones de dominio y procedimientos almacenados
 
 | Objeto | Firma y ubicación | Parámetros / Variables | Comportamiento |
 | --- | --- | --- | --- |
 | **Función** | `total_puntos_usuario(p_usuario_id INTEGER) RETURNS INTEGER` | `p_usuario_id`, `v_total INTEGER` | Devuelve `puntos_experiencia` del usuario; si `NOT FOUND`, lanza `RAISE EXCEPTION`. |
 | **Función** | `recompensas_alcanzables(p_usuario_id integer) RETURNS SETOF recompensa STABLE` | `p_usuario_id`, `puntos integer := total_puntos_usuario(p_usuario_id)` | Reutiliza `total_puntos_usuario` y retorna todas las recompensas con `puntos_necesarios <= puntos`. |
 | **Procedimiento** | `actualizar_puntos_experiencia(porcentaje NUMERIC)` | `porcentaje NUMERIC` | Valida el rango de −50 a 100. Actualiza a todos los usuarios con `GREATEST(0, ROUND(puntos_experiencia * (1 + porcentaje / 100)))`. Se ejecuta con `CALL`. |
+| **Procedimiento** | `asignar_recompensa_a_habito(p_habito_id INT, p_recompensa_id INT)` | Identificadores de hábito y recompensa | Verifica la existencia de ambos y lanza una excepción específica si falta alguno; inserta la asociación y se ejecuta con `CALL`. |
 
 ## 3.3 Bloques anónimos operativos (`entrega-3/Demos-Questly.sql:11-196`)
 
@@ -306,10 +309,14 @@ Ubicación: [`Questly-PostgreSQL.sql:100`](../entrega-3/Questly-PostgreSQL.sql#L
 - **Rollback por llave foránea** ([`Demos-Questly.sql:292`](../entrega-3/Demos-Questly.sql#L292)): intenta insertar un hábito con `usuario_id = 999`; `WHEN foreign_key_violation` captura el fallo.
 - **Prueba de atomicidad** ([`Demos-Questly.sql:327`](../entrega-3/Demos-Questly.sql#L327)): una meta con `valor_objetivo = 0` viola un `CHECK`; el bloque captura `check_violation` y verifica que el hábito tampoco quedó guardado.
 
+- **Reversión parcial** ([`Demos-Questly.sql`](../entrega-3/Demos-Questly.sql)): un `SAVEPOINT` permite deshacer la segunda subida de 10 XP y su auditoría, conservando la primera tras `COMMIT`.
+
 ## 4.2 Niveles de aislamiento y bloqueo
 
 - **`READ COMMITTED`** ([`Demos-Questly.sql:313`](../entrega-3/Demos-Questly.sql#L313)): dos lecturas dentro de la misma transacción pueden ver resultados distintos si otra sesión confirmó un cambio entre ambas.
 - **`SERIALIZABLE` + `FOR UPDATE`** ([`Demos-Questly.sql:321`](../entrega-3/Demos-Questly.sql#L321)): `FOR UPDATE` bloquea las filas seleccionadas de `habito_recompensa`; `SERIALIZABLE` controla que las transacciones confirmadas produzcan un resultado equivalente a un orden serial. Ante `SQLSTATE 40001`, corresponde reintentar la transacción completa.
+
+Un ejemplo de anomalía es que dos sesiones lean el mismo saldo y calculen por separado una actualización que pisa el resultado de la otra (actualización perdida). Se pueden bloquear las filas afectadas con `SELECT ... FOR UPDATE` antes de leer y modificar, o ejecutar ambas transacciones en `SERIALIZABLE` y reintentar la transacción completa si PostgreSQL devuelve `40001`. El bloqueo de las filas existentes de `habito_recompensa` no bloquea por sí solo una pareja que aún no existe; la clave primaria y `ON CONFLICT` evitan duplicarla.
 
 ## 4.3 Seguridad, roles y vista (`entrega-3/Permisos-Questly.sql`)
 

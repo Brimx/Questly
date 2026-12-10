@@ -1,7 +1,7 @@
 -- Questly · Entrega 3: guion completo para PostgreSQL.
 -- Ejecutar como propietario con capacidad de crear roles sobre una base vacía.
 -- Incluye instalación, permisos, consultas y demos; las demos modifican datos.
--- Con psql: psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Questly-Completo.sql
+-- Con psql: psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Questly_Entrega_final.sql
 -- La prueba que falla a propósito se ejecuta aparte:
 -- CALL actualizar_puntos_experiencia(101);
 

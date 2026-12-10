@@ -74,3 +74,14 @@ Debe mostrar la excepción del rango permitido. La demo también muestra `CALL a
 ## Validación de los cambios de la rúbrica
 
 En PostgreSQL 16, sobre una base vacía, se ejecutaron los cuatro scripts en el orden del README con `ON_ERROR_STOP=1`. La demo mostró 950 → 960 XP y una sola fila de auditoría para ese aumento tras revertir el segundo. También se comprobaron las excepciones para porcentaje 101, hábito inexistente y recompensa inexistente; las pruebas de auditoría y atomicidad emitieron sus avisos de verificación. Esta ejecución no repitió la prueba de restauración ni la medición del índice descritas arriba.
+
+## Cotejo con la guía del proyecto integrador
+
+- La versión final se reconstruye sobre una base vacía con las migraciones numeradas de `entrega-3/migraciones/`; también se ofrece `Questly_Entrega_final.sql` con consultas y demos. Son rutas alternativas, no deben ejecutarse juntas. Las migraciones históricas de Entrega 2 permanecen separadas.
+- Las funciones, los disparadores, la atomicidad, los roles y la vista se describen en la documentación técnica; el plan y la evidencia previa de restauración aparecen arriba.
+- Pendiente del equipo: incorporar y documentar las observaciones reales de la Entrega 2, ensayar la sustentación con los cuatro integrantes y comprobar la participación individual en el historial. No es posible inferir estas evidencias de los archivos.
+- La guía exige la etiqueta `entrega-final`; debe crearse y publicarse cuando el grupo cierre la versión que presentará. La guía no prescribe un nombre específico para el SQL.
+
+En una nueva prueba con PostgreSQL 16 se ejecutaron por separado el SQL único y las migraciones finales seguidas de consultas y demos, cada uno sobre su propia base vacía. Ambas ejecuciones terminaron con `ON_ERROR_STOP=1`. Se generó un respaldo de la base del SQL único y se restauró en otra base vacía con `pg_restore --exit-on-error`. En las tres bases se comprobaron estos valores: 5 usuarios, 11 hábitos, 3 filas de auditoría y 960 XP para el usuario 1. Esta comprobación puntual no sustituye una comparación completa de todos los datos.
+
+Para la rúbrica adicional, explicar en vivo que los dos triggers son por fila e inmediatos, y preparar un ejemplo de actualización perdida y su tratamiento con bloqueos o `SERIALIZABLE` (con reintento). Ejecutar el procedimiento que falla por separado y mostrar el trigger y la transacción deshecha.

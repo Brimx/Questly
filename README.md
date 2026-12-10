@@ -30,10 +30,23 @@ También se puede ejecutar el mismo flujo en un solo archivo, como el SQL de ref
 
 ```sh
 createdb questly
-psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Questly-Completo.sql
+psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Questly_Entrega_final.sql
 ```
 
 Usar una de las dos opciones sobre una base vacía; no ejecutar ambas en la misma base. El archivo completo reúne los cuatro scripts y debe mantenerse sincronizado con ellos.
+
+Para reconstruir la versión final mediante migraciones numeradas sobre una base vacía:
+
+```sh
+createdb questly
+psql -X -v ON_ERROR_STOP=1 -d questly \
+  -f entrega-3/migraciones/001_esquema_y_semillas.sql \
+  -f entrega-3/migraciones/002_permisos_y_vista.sql \
+  -f entrega-3/Consultas-Questly.sql \
+  -f entrega-3/Demos-Questly.sql
+```
+
+Estas migraciones son una instalación independiente de la versión final; no se aplican encima de las migraciones históricas de Entrega 2. Sus dos archivos reproducen el esquema y los permisos de los scripts separados y deben mantenerse sincronizados.
 
 Las demos modifican registros de ejemplo. Los avisos «Auditoría verificada» y «Atomicidad verificada» confirman las comprobaciones de cambio de experiencia y de alta conjunta de hábito y meta.
 
