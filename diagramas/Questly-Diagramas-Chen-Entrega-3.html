@@ -22,8 +22,9 @@ h2{font-size:18px;margin:28px 0 10px}
 </style></head><body>
 <nav><a href="#eer">EER vigente</a><a href="#recompensas">Hábitos y recompensas</a><span class="z"><button id="o" aria-label="Alejar">−</button><span id="v">100%</span><button id="i" aria-label="Acercar">+</button><button id="f">Ajustar</button></span></nav>
 <main><h1>Questly · Diagramas Chen de Entrega 3</h1><p class="s">Rectángulos para tablas, rombos para relaciones y óvalos para atributos seleccionados. Las claves primarias se subrayan. La línea doble indica participación total y la simple indica participación opcional. Cada cardinalidad se lee desde la entidad junto a la que aparece.</p>
-<section id="eer"><h2>EER vigente</h2><p><a download href="Questly-EER-Chen-Entrega-3.svg">Descargar SVG</a></p><div class="card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 680" data-w="1660" role="img" font-family="system-ui, sans-serif" fill="#172033">
+<section id="eer"><h2>EER vigente</h2><p><a download href="Questly-EER-Chen-Entrega-3.svg">Descargar SVG</a></p><div class="card"><svg xmlns="http://www.w3.org/2000/svg" width="1660" height="680" viewBox="0 0 1660 680" data-w="1660" role="img" font-family="system-ui, sans-serif" fill="#172033">
 <title>EER de Questly, Entrega 3</title><desc>Diez tablas y nueve relaciones derivadas de claves foráneas obligatorias. Cada fila de auditoría de experiencia pertenece a un usuario; cada usuario puede tener cero o más filas.</desc>
+<rect x="0" y="0" width="1660" height="680" fill="#ffffff"/>
 <line x1="500" y1="300" x2="316" y2="195" stroke="#334155" stroke-width="2"/>
 <line x1="129.522" y1="94.3427" x2="313.522" y2="199.343" stroke="#334155" stroke-width="2"/>
 <line x1="134.478" y1="85.6573" x2="318.478" y2="190.657" stroke="#334155" stroke-width="2"/>
@@ -142,8 +143,9 @@ h2{font-size:18px;margin:28px 0 10px}
 <ellipse cx="1190" cy="620" rx="85" ry="26" fill="#fff" stroke="#334155" stroke-width="2"/>
 <text x="1190" y="620" text-anchor="middle" dominant-baseline="central" font-size="19">fecha_cambio</text>
 </svg></div></section>
-<section id="recompensas"><h2>Hábitos y recompensas</h2><p class="s">En el modelo conceptual, hábito y recompensa se asocian mediante una relación N:M. Este detalle muestra su implementación en PostgreSQL mediante una tabla asociativa con clave primaria compuesta. Las dos relaciones identifican a cada fila de la asociación en conjunto.</p><p><a download href="Questly-Recompensas-Chen-Entrega-3.svg">Descargar SVG</a></p><div class="card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 550" data-w="1640" role="img" font-family="system-ui, sans-serif" fill="#172033">
+<section id="recompensas"><h2>Hábitos y recompensas</h2><p class="s">En el modelo conceptual, hábito y recompensa se asocian mediante una relación N:M. Este detalle muestra su implementación en PostgreSQL mediante una tabla asociativa con clave primaria compuesta. Las dos relaciones identifican a cada fila de la asociación en conjunto.</p><p><a download href="Questly-Recompensas-Chen-Entrega-3.svg">Descargar SVG</a></p><div class="card"><svg xmlns="http://www.w3.org/2000/svg" width="1640" height="550" viewBox="0 0 1640 550" data-w="1640" role="img" font-family="system-ui, sans-serif" fill="#172033">
 <title>Asociación entre hábitos y recompensas</title><desc>Los atributos subrayados son claves primarias. Los dos atributos de la tabla puente también son claves foráneas.</desc>
+<rect x="0" y="0" width="1640" height="550" fill="#ffffff"/>
 <line x1="278" y1="285" x2="549" y2="285" stroke="#334155" stroke-width="2"/>
 <line x1="820" y1="280" x2="549" y2="280" stroke="#334155" stroke-width="2"/>
 <line x1="820" y1="290" x2="549" y2="290" stroke="#334155" stroke-width="2"/>

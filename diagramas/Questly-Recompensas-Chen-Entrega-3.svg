@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 550" data-w="1640" role="img" font-family="system-ui, sans-serif" fill="#172033">
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="550" viewBox="0 0 1640 550" data-w="1640" role="img" font-family="system-ui, sans-serif" fill="#172033">
 <title>Asociación entre hábitos y recompensas</title><desc>Los atributos subrayados son claves primarias. Los dos atributos de la tabla puente también son claves foráneas.</desc>
+<rect x="0" y="0" width="1640" height="550" fill="#ffffff"/>
 <line x1="278" y1="285" x2="549" y2="285" stroke="#334155" stroke-width="2"/>
 <line x1="820" y1="280" x2="549" y2="280" stroke="#334155" stroke-width="2"/>
 <line x1="820" y1="290" x2="549" y2="290" stroke="#334155" stroke-width="2"/>

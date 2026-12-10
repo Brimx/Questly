@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 680" data-w="1660" role="img" font-family="system-ui, sans-serif" fill="#172033">
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="680" viewBox="0 0 1660 680" data-w="1660" role="img" font-family="system-ui, sans-serif" fill="#172033">
 <title>EER de Questly, Entrega 3</title><desc>Diez tablas y nueve relaciones derivadas de claves foráneas obligatorias. Cada fila de auditoría de experiencia pertenece a un usuario; cada usuario puede tener cero o más filas.</desc>
+<rect x="0" y="0" width="1660" height="680" fill="#ffffff"/>
 <line x1="500" y1="300" x2="316" y2="195" stroke="#334155" stroke-width="2"/>
 <line x1="129.522" y1="94.3427" x2="313.522" y2="199.343" stroke="#334155" stroke-width="2"/>
 <line x1="134.478" y1="85.6573" x2="318.478" y2="190.657" stroke="#334155" stroke-width="2"/>
