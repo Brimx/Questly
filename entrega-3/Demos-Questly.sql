@@ -347,3 +347,28 @@ BEGIN
     END;
 END;
 $$;
+
+-- Procedimiento: asignación de ejemplo, revertida para poder repetir la demo.
+BEGIN;
+DELETE FROM habito_recompensa WHERE habito_id = 4 AND recompensa_id = 2;
+CALL asignar_recompensa_a_habito(4, 2);
+SELECT * FROM habito_recompensa WHERE habito_id = 4 AND recompensa_id = 2;
+ROLLBACK;
+
+-- El segundo aumento y su auditoría se deshacen; el primero queda confirmado.
+CREATE TEMP TABLE demo_savepoint_inicio AS
+SELECT puntos_experiencia, (SELECT COALESCE(MAX(id_auditoria), 0) FROM auditoria_experiencia) AS ultima_auditoria
+FROM usuario_persona WHERE id_usuario = 1;
+BEGIN;
+UPDATE usuario_persona SET puntos_experiencia = puntos_experiencia + 10 WHERE id_usuario = 1;
+SAVEPOINT parcial;
+UPDATE usuario_persona SET puntos_experiencia = puntos_experiencia + 10 WHERE id_usuario = 1;
+ROLLBACK TO SAVEPOINT parcial;
+COMMIT;
+SELECT u.id_usuario, i.puntos_experiencia AS puntos_iniciales, u.puntos_experiencia AS puntos_finales,
+       a.puntos_anteriores, a.puntos_nuevos, a.fecha_cambio
+FROM usuario_persona AS u
+CROSS JOIN demo_savepoint_inicio AS i
+LEFT JOIN auditoria_experiencia AS a ON a.usuario_id = u.id_usuario AND a.id_auditoria > i.ultima_auditoria
+WHERE u.id_usuario = 1;
+DROP TABLE demo_savepoint_inicio;

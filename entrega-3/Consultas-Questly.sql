@@ -297,3 +297,9 @@ FROM meta AS m
 JOIN habito_tarea AS h ON h.id_habito = m.habito_id
 JOIN usuario_persona AS u ON u.id_usuario = h.usuario_id
 ORDER BY m.fecha_limite NULLS LAST, m.id_meta;
+
+-- ¿Qué metas tienen fecha límite de hoy en adelante, incluyendo los hábitos sin una meta que cumpla?
+SELECT h.id_habito, h.nombre, m.id_meta, m.descripcion, m.fecha_limite
+FROM habito_tarea AS h
+LEFT JOIN meta AS m ON m.habito_id = h.id_habito AND m.fecha_limite >= CURRENT_DATE
+ORDER BY h.id_habito, m.id_meta;

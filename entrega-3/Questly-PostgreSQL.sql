@@ -248,6 +248,21 @@ BEGIN
 END;
 $$;
 
+-- Asocia una recompensa existente a un hábito existente.
+CREATE OR REPLACE PROCEDURE asignar_recompensa_a_habito(p_habito_id INT, p_recompensa_id INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM habito_tarea WHERE id_habito = p_habito_id) THEN
+        RAISE EXCEPTION 'No existe el hábito con id %', p_habito_id;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM recompensa WHERE id_recompensa = p_recompensa_id) THEN
+        RAISE EXCEPTION 'No existe la recompensa con id %', p_recompensa_id;
+    END IF;
+    INSERT INTO habito_recompensa (habito_id, recompensa_id)
+    VALUES (p_habito_id, p_recompensa_id);
+END;
+$$;
+
 CREATE INDEX idx_habito_usuario_id 		    ON habito_tarea(usuario_id);
 CREATE INDEX idx_meta_habito_id		 		ON meta(habito_id);
 CREATE INDEX idx_recordatorio_habito_id 	ON recordatorio(habito_id);

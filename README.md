@@ -26,6 +26,15 @@ psql -X -v ON_ERROR_STOP=1 -d questly \
 psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Demos-Questly.sql
 ```
 
+También se puede ejecutar el mismo flujo en un solo archivo, como el SQL de referencia:
+
+```sh
+createdb questly
+psql -X -v ON_ERROR_STOP=1 -d questly -f entrega-3/Questly-Completo.sql
+```
+
+Usar una de las dos opciones sobre una base vacía; no ejecutar ambas en la misma base. El archivo completo reúne los cuatro scripts y debe mantenerse sincronizado con ellos.
+
 Las demos modifican registros de ejemplo. Los avisos «Auditoría verificada» y «Atomicidad verificada» confirman las comprobaciones de cambio de experiencia y de alta conjunta de hábito y meta.
 
 ## Archivos de Entrega 2

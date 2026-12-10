@@ -28,7 +28,7 @@ El [EER Chen](../diagramas/Questly-EER-Chen-Entrega-3.svg), el [diccionario](Doc
 1. Ejecutar el `LEFT JOIN` de hábitos sin metas y el JOIN de tres tablas entre hábito, relación puente y recompensa. Mostrar el agrupamiento con `HAVING` y la subconsulta de experiencia si preguntan por variedad.
 2. Explicar `correo → id_usuario` y la clave compuesta de `habito_recompensa`.
 3. Probar `SELECT total_puntos_usuario(1)` y `SELECT * FROM recompensas_alcanzables(1)`. Como propietario, ejecutar `CALL actualizar_puntos_experiencia(10)` dentro de `BEGIN` y `ROLLBACK`. Mostrar la validación de la fecha anterior al nacimiento y la [demo de auditoría](../entrega-3/Demos-Questly.sql#L228): guardar los mismos puntos no genera una fila; cambiar el saldo sí.
-4. Ejecutar el último bloque de [Demos-Questly.sql](../entrega-3/Demos-Questly.sql). La meta con objetivo cero falla y el bloque comprueba que el hábito tampoco quedó guardado.
+4. Ejecutar el bloque «Prueba de atomicidad» de [Demos-Questly.sql](../entrega-3/Demos-Questly.sql). La meta con objetivo cero falla y el bloque comprueba que el hábito tampoco quedó guardado.
 5. Para explicar `READ COMMITTED`, leer el mismo dato en dos sentencias mientras otra sesión confirma un cambio. Distinguir `FOR UPDATE` de `SERIALIZABLE` y explicar el reintento completo si hay un error de serialización.
 
 Reparto sugerido. Juan Tamayo Córdoba presenta modelo y JOINs. María Romero Fuentes explica dependencias y normalización. Santiago Montenegro Muñoz presenta rutinas y disparadores. Cristian Andrés Pérez conduce la demo de transacción y aislamiento. La guía exige que todos puedan responder por cualquier parte.
@@ -61,4 +61,16 @@ Con `SET ROLE`, el analista leyó la vista pero carecía de lectura sobre usuari
 El [caso de índice medido](Evidencia-Indices.md#entrega-3) usa la versión vigente. El ensayo con los cuatro integrantes, el cotejo con las observaciones del docente y la etiqueta `entrega-final` se cierran antes de la entrega.
 ## Uso de IA
 
-Se usó un asistente de IA para cotejar fuentes, adaptar y revisar SQL, incorporar la auditoría de experiencia y preparar el diccionario, el EER, el informe y la presentación. Se contrastó la documentación con el DDL y se ejecutaron en PostgreSQL local la instalación, las consultas, las comprobaciones de permisos y triggers, la transacción, la restauración y la medición del índice. El equipo debe revisar y poder explicar lo entregado.
+Se usó un asistente de IA para cotejar fuentes, adaptar y revisar SQL, incorporar la auditoría de experiencia y preparar el diccionario, el EER, el informe y la presentación. Se utilizó OpenAI Codex para revisar la rúbrica y el repositorio, añadir el procedimiento, la consulta y la demo con SAVEPOINT, y revisar el informe. Se contrastó la documentación con el DDL y se ejecutaron en PostgreSQL local la instalación, las consultas, las comprobaciones de permisos y triggers, la transacción, la restauración y la medición del índice. El equipo debe revisar y poder explicar lo entregado.
+
+Para mostrar el procedimiento fallando durante la sustentación, ejecutar aparte del guion automático (que usa `ON_ERROR_STOP`):
+
+```sql
+CALL actualizar_puntos_experiencia(101);
+```
+
+Debe mostrar la excepción del rango permitido. La demo también muestra `CALL asignar_recompensa_a_habito(4, 2)` y la reversión parcial con `SAVEPOINT`: solo se confirma el primer aumento de 10 XP y su auditoría.
+
+## Validación de los cambios de la rúbrica
+
+En PostgreSQL 16, sobre una base vacía, se ejecutaron los cuatro scripts en el orden del README con `ON_ERROR_STOP=1`. La demo mostró 950 → 960 XP y una sola fila de auditoría para ese aumento tras revertir el segundo. También se comprobaron las excepciones para porcentaje 101, hábito inexistente y recompensa inexistente; las pruebas de auditoría y atomicidad emitieron sus avisos de verificación. Esta ejecución no repitió la prueba de restauración ni la medición del índice descritas arriba.
